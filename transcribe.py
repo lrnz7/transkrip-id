@@ -12,6 +12,7 @@ from google.genai import types
 
 MIME_TYPES = {
     ".m4a": "audio/m4a",
+    ".aac": "audio/aac",
     ".ogg": "audio/ogg",
     ".opus": "audio/opus",
     ".mp3": "audio/mp3",
