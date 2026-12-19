@@ -150,6 +150,92 @@ dari utas lain untuk menghentikan penantian atau membatalkan setelah operasi
 aktif selesai. Mesin tetap mencoba menghapus unggahan dan memunculkan
 `TranscriptionCancelled`, turunan `TranscriptionError`.
 
+## Fase 2 — API lokal dengan FastAPI
+
+Gunakan Python 3.11+ dari folder utama dengan lingkungan virtual aktif.
+Instalasi CLI tetap cukup dengan `requirements.txt`. Untuk API, jalankan
+
+```sh
+python -m pip install -r requirements-api.txt
+python -m uvicorn api:app --host 127.0.0.1 --port 8000
+```
+
+Buka `http://127.0.0.1:8000/docs` atau cek `curl http://127.0.0.1:8000/health`.
+Kunci Gemini tetap di server. Tanpa `API_AUTH_TOKEN`, siapa pun yang dapat
+menjangkau server bisa mengirim audio, melihat hasil, dan menghapus tugas.
+`CORS_ORIGINS` menerima daftar asal yang dipisahkan koma dan secara bawaan
+bernilai `*`. Server memperingatkan jika akses terbuka. CORS tidak menggantikan
+autentikasi.
+
+**Uji dari ponsel di Wi-Fi yang sama.** Gunakan jaringan privat tepercaya.
+Cari IPv4 komputer dengan `ipconfig` di Windows. Buat token dengan
+`python -c "import secrets; print(secrets.token_urlsafe(32))"`. Tambahkan
+pengaturan berikut ke `.env` di server, ganti token dan alamat IP contoh,
+lalu jalankan ulang server dengan satu proses.
+
+```dotenv
+API_AUTH_TOKEN=ganti_dengan_token_acak
+CORS_ORIGINS=http://192.168.1.10:8000
+```
+
+```sh
+uvicorn api:app --host 0.0.0.0 --port 8000
+```
+
+Izinkan port TCP 8000 hanya pada jaringan privat jika perlu. Buka
+`http://192.168.1.10:8000/docs` di ponsel dan masukkan token lewat **Authorize**.
+Jangan buka port ke internet. HTTP lokal tidak mengenkripsi token atau audio.
+Gunakan HTTPS di luar pengujian lokal. Tambahkan asal aplikasi web ke
+`CORS_ORIGINS` bila berbeda dari asal server.
+
+### Contoh permintaan
+
+Untuk curl di Bash, isi variabel `API_AUTH_TOKEN` di terminal klien dengan token
+API lokal. Salin `job_id` dari respons unggahan ke variabel `id`.
+
+```bash
+base=http://127.0.0.1:8000
+auth="X-API-Key: $API_AUTH_TOKEN"
+curl -H "$auth" -F "file=@rekaman.aac" -F diarize=true -F timestamps=true \
+  -F background=true -F "terms=JakLingko,Unindra" -F languages=en-US "$base/jobs"
+id=GANTI_DENGAN_JOB_ID
+curl -H "$auth" "$base/jobs?limit=20"
+curl -H "$auth" "$base/jobs/$id"
+# Setelah status completed
+curl -H "$auth" "$base/jobs/$id/result"
+curl -H "$auth" "$base/jobs/$id/result?format=txt" -o hasil.txt
+curl -H "$auth" "$base/jobs/$id/result?format=srt" -o hasil.srt
+```
+
+Contoh PowerShell 7 dengan `$env:API_AUTH_TOKEN` di terminal klien
+
+```powershell
+$base = "http://127.0.0.1:8000"
+$headers = @{ "X-API-Key" = $env:API_AUTH_TOKEN }
+$form = @{ file = Get-Item ".\rekaman.m4a"; timestamps = "true"; diarize = "true" }
+$job = Invoke-RestMethod "$base/jobs" -Method Post -Headers $headers -Form $form
+$url = "$base/jobs/$($job.job_id)"
+Invoke-RestMethod $url -Headers $headers
+# Setelah status completed
+Invoke-WebRequest "$url/result?format=txt" -Headers $headers -OutFile hasil.txt
+```
+
+`POST /jobs` mengembalikan HTTP 202. Ketiga opsi boolean bernilai `false`
+secara bawaan. `terms` dan `languages` bisa diulang atau dipisahkan koma.
+`GET /jobs` menampilkan 20 tugas terbaru (maksimal 100). Periksa `status`
+dan `progress` melalui `GET /jobs/{id}`. Hasil yang belum tersedia atau SRT
+tanpa `timestamps=true` menghasilkan HTTP 409. Gunakan `POST /jobs/{id}/cancel`
+untuk meminta pembatalan dan `DELETE /jobs/{id}` untuk menghapus tugas berstatus
+`completed`, `failed`, atau `cancelled`.
+
+Riwayat dan transkrip tersimpan tanpa enkripsi di `data/jobs.db`. API menghapus
+audio sementara di `data/uploads/` setelah tugas selesai, gagal, atau dibatalkan.
+Jalankan satu proses Uvicorn per folder data karena sinyal pembatalan berada
+di memori. Dua utas dapat memproses tugas secara bersamaan. Setelah server
+terhenti mendadak, tugas yang terputus ditandai gagal saat server kembali aktif.
+Unggah ulang bila diperlukan. Pembatalan menunggu operasi aktif selesai dan
+tidak menjamin tugas di server Gemini ikut berhenti.
+
 ## Uji luring
 
 Setelah dependensi terpasang, jalankan `python -m unittest discover -v` dari folder ini.
