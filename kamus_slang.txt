@@ -1,0 +1,24 @@
+# Angkutan umum
+JakLingko
+TransJakarta
+Mikrotrans
+KRL
+Commuter Line
+halte
+ojol
+
+# Kampus
+Unindra
+Ducoin
+dosen pembimbing
+skripsi
+KRS
+UKT
+
+# Percakapan
+Gen Z
+nggak
+gue
+lo
+nongkrong
+banget

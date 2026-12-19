@@ -5,7 +5,7 @@ import json
 import os
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import chdir, redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -37,6 +37,9 @@ class TranscribeTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
+        # Isolate default saves and the optional repo dictionary from user files.
+        self.enterContext(chdir(tmp.name))
+        self.enterContext(patch.object(cli, "KAMUS", Path(tmp.name) / "kamus_slang.txt"))
         self.audio = Path(tmp.name) / "Rapat satu.M4A"
         self.audio.write_bytes(b"dummy")
         self.stdout = io.StringIO()
@@ -176,7 +179,7 @@ class TranscribeTests(unittest.TestCase):
     def test_extensions_and_size(self):
         file = Mock()
         file.stat.return_value.st_size = 2_000_000_000
-        for ext in "m4a ogg opus mp3 wav flac webm aiff mpeg".split():
+        for ext in "m4a aac ogg opus mp3 wav flac webm aiff mpeg".split():
             file.suffix = "." + ext.upper()
             self.assertEqual(cli.validate_audio(file), "audio/" + ext)
         file.stat.return_value.st_size += 1
@@ -185,3 +188,87 @@ class TranscribeTests(unittest.TestCase):
         file.suffix = ".mp4"
         with self.assertRaisesRegex(cli.TranscriptionError, "Format"):
             cli.validate_audio(file)
+
+    def test_auto_save_utf8_and_refuse_overwrite(self):
+        self.responses = [interaction(), {}]
+        self.assertEqual(self.invoke(), 0)
+        target = Path("output/Rapat satu_verbatim.txt")
+        self.assertEqual(target.read_text(encoding="utf-8"), TEXT)
+        self.assert_deleted()
+        self.requests.clear()
+        self.assertEqual(self.invoke(), 1)
+        self.assertFalse(self.requests)
+
+    def test_kamus_merge_and_limit(self):
+        cli.KAMUS.write_text("  # catatan\n\n JakLingko \nGEN Z\njaklingko\nDucoin\n",
+                             encoding="utf-8")
+        self.responses = [interaction(), {}]
+        self.assertEqual(self.invoke("--term", "Gen Z", "--term", "Unindra"), 0)
+        config = json.loads(self.requests[2].content)["generation_config"]["transcription_config"]
+        self.assertEqual(config["custom_vocabulary"], ["Gen Z", "Unindra", "JakLingko", "Ducoin"])
+        with redirect_stderr(self.stderr):
+            terms = cli.vocabulary([str(i) for i in range(1000)])
+        self.assertEqual(len(terms), 1000)
+        self.assertIn("1000", self.stderr.getvalue())
+
+    @staticmethod
+    def annotated():
+        result = interaction(text="Halo, Dé. Iya?")
+        result["steps"][0]["content"] = [{
+            "type": "text", "text": "Halo, Dé. Iya?",
+            "annotations": [
+                {"type": "word_info", "text": text, "speaker": speaker,
+                 "start_offset": start, "end_offset": end}
+                for text, speaker, start, end in [
+                    ("Halo,", "spk_0", "0s", "0.30s"),
+                    ("Dé.", "spk_0", "0.30s", "1.125s"),
+                    ("Iya?", "spk_1", "1.5s", "2s"),
+                ]
+            ],
+        }]
+        return result
+
+    @patch.object(cli, "audio_parts", side_effect=lambda path, directory: [path])
+    def test_dialogue_and_timestamp_exports(self, parts):
+        self.responses = [self.annotated(), {}]
+        self.assertEqual(self.invoke("--diarize", "--timestamps"), 0, self.stderr.getvalue())
+        config = json.loads(self.requests[2].content)["generation_config"]["transcription_config"]
+        self.assertEqual(config, {"mode": "verbatim", "language_codes": ["id-ID"],
+                                  "diarization_mode": "speaker", "timestamp_granularities": ["word"]})
+        self.assertEqual(self.stdout.getvalue(), "[spk:0] Halo, Dé.\n[spk:1] Iya?\n")
+        self.assertEqual(Path("output/Rapat satu.srt").read_text(encoding="utf-8"),
+                         "1\n00:00:00,000 --> 00:00:01,125\n[spk:0] Halo, Dé.\n\n"
+                         "2\n00:00:01,500 --> 00:00:02,000\n[spk:1] Iya?\n\n")
+        words = json.loads(Path("output/Rapat satu.json").read_text(encoding="utf-8"))["words"]
+        self.assertEqual(words[1]["end_ms"], 1125)
+        self.assert_deleted()
+
+    def test_split_offsets_and_cleanup(self):
+        def split(path, directory):
+            files = [directory / name for name in ("1.wav", "2.wav")]
+            for file in files:
+                file.write_bytes(b"dummy")
+            return files
+
+        self.responses = [self.annotated(), {}, self.annotated(), {}]
+        with patch.object(cli, "audio_parts", split):
+            self.assertEqual(self.invoke("--diarize", "--timestamps", "-o", "hasil.txt"), 0,
+                             self.stderr.getvalue())
+        self.assertIn(cli.CHUNK_NOTE, Path("hasil.txt").read_text(encoding="utf-8"))
+        self.assertIn("00:14:00,000", Path("hasil.srt").read_text(encoding="utf-8"))
+        data = json.loads(Path("hasil.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["words"][3]["start_ms"], 840000)
+        self.assertEqual(sum(r.method == "DELETE" for r in self.requests), 2)
+
+    def test_timestamps_require_word_data(self):
+        self.responses = [interaction(), {}]
+        self.assertEqual(self.invoke("--timestamps"), 1)
+        self.assertFalse(list(Path("output").iterdir()))
+        self.assert_deleted()
+
+    @patch("shutil.which", side_effect=["ffprobe", "ffprobe", None])
+    @patch("subprocess.run", side_effect=[Mock(stdout="900"), Mock(stdout="901")])
+    def test_diarization_cutoff(self, run, which):
+        self.assertEqual(cli.audio_parts(self.audio, Path.cwd()), [self.audio])
+        with self.assertRaisesRegex(cli.TranscriptionError, "ffmpeg"):
+            cli.audio_parts(self.audio, Path.cwd())

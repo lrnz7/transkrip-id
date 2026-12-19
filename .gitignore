@@ -12,3 +12,6 @@ __pycache__/
 *.[wW][eE][bB][mM]
 *.[aA][iI][fF][fF]
 *.[mM][pP][eE][gG]
+*.[aA][aA][cC]
+!kamus_slang.txt
+output/
