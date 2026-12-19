@@ -1,67 +1,67 @@
 # transkrip-id · Fase 3
 
-Utamakan tiga hal di layar ponsel — nama rekaman, status yang bisa dipercaya,
-dan teks yang nyaman dibaca. Gunakan bahasa Indonesia sehari-hari. Setiap
-elemen harus membantu pengguna memilih audio, memantau tugas, atau membaca hasil.
+Pengguna perlu tahu rekaman mana yang diproses, kapan boleh menutup layar,
+dan cara membaca atau menyimpan hasilnya. Gunakan bahasa Indonesia sehari-hari.
+Setiap elemen harus membantu salah satu tugas itu.
 
-## Tampilan dasar
+## Sistem visual
 
-- Mode gelap bawaan untuk membaca transkrip panjang. Latar datar `#101416`,
-  teks utama `#F4F6F5`, teks pendukung `#B2BFBD`.
-- Satu aksen hijau mint `#63E6B5` untuk tombol utama dan langkah selesai.
-  Pakai teks `#101416` di atas mint. Kuning amber `#FFC266` khusus proses sibuk
-  atau percobaan ulang. Merah `#FF8585` khusus kesalahan. Selalu sertakan label
-  status. Target kontras teks minimal 4,5:1 dan indikator fokus 3:1.
-- Gunakan font sistem 16 px dengan tinggi baris 1,6. Ratakan teks ke kiri.
-  Pakai angka berlebar tetap untuk waktu dan huruf monospace untuk kode SRT.
-- Pisahkan bagian dengan ruang dan garis tipis. Hindari tumpukan kartu,
-  gradasi khas AI, efek cahaya, ikon kilau, gelombang audio dekoratif,
-  statistik rekaan, dan lencana promosi.
+- Mode gelap bawaan. Latar datar `#101416`, permukaan `#191F21`, teks utama
+  `#F4F6F5`, teks pendukung `#B2BFBD`. Gunakan garis tipis dan ruang untuk
+  memisahkan bagian. Hindari tumpukan kartu, gradasi khas AI, ikon kilau,
+  gelombang dekoratif, statistik rekaan, dan slogan pemasaran.
+- Satu aksen mint `#63E6B5` untuk aksi utama, pilihan aktif, dan tanda selesai.
+  Gunakan teks gelap di atas mint. Amber `#FFC266` berarti sibuk atau mencoba
+  ulang. Merah `#FF8585` menandai kegagalan atau pembatalan. Sertakan label
+  pada setiap status. Kontras minimum teks 4,5:1 dan indikator fokus 3:1.
+- Font sistem 16 px, tinggi baris sekitar 1,6, rata kiri. Gunakan angka
+  berlebar tetap untuk waktu dan huruf monospace untuk SRT.
 
-## Satu tangan, empat layar
+## Tata letak satu tangan
 
-Satu kolom dengan tepi 16 px dan lebar baca maksimal 68 karakter. Navigasi
-bawah berisi **Unggah** dan **Riwayat**. Letakkan satu aksi utama dekat ibu jari
-di atas navigasi. Sisakan ruang untuk bilah bawah dan area aman perangkat.
-Target sentuh minimal 48 × 48 px dengan jarak 8 px.
+Rancang pada 390 × 844 px. Gunakan satu kolom dengan tepi 16–28 px. Di desktop,
+batasi lebar kolom hingga 680 px dan letakkan di tengah. Pertahankan tombol
+utama dekat ibu jari di atas navigasi **Transkrip** dan **Riwayat**. Sediakan
+area sentuh minimal 48 × 48 px, jarak antaraksi 8 px, dan ruang aman perangkat.
 
-### 1. Unggah
+Tampilkan status koneksi di samping ikon pengaturan. **OK** berarti server
+merespons dan daftar tugas bisa diakses. Bedakan **Luring** dan **Kunci salah**.
+Gunakan panel bawah di ponsel dan dialog di desktop.
 
-Mulai dengan **Pilih audio**. Setelah dipilih, tampilkan nama, ukuran, dan
-**Ganti**. Sediakan sakelar **Pisahkan pembicara**, **Waktu per kata (SRT)**,
-dan **Proses latar belakang Gemini**. Jelaskan bahwa audio dikirim ke Google.
-Tampilkan kesalahan di dekat berkas. Aktifkan **Mulai transkripsi** setelah valid.
+### 1. Transkrip baru
+
+Dahulukan **Pilih file audio**, lalu nama, ukuran, dan opsi mengganti file.
+Tampilkan tiga sakelar. Aktifkan mode latar belakang sejak awal. Lipat kamus
+dan bahasa tambahan. Jelaskan tujuan pengiriman audio di dekat **Mulai Transkrip**.
+Selama unggahan, cegah kirim ganda dan minta pengguna tetap di halaman.
 
 ### 2. Progres
 
-Susun langkah vertikal dengan titik aktif, centang selesai, dan garis tipis.
-Ikuti urutan **Validasi → Persiapan → Unggah ke Gemini → Transkripsi → Pembersihan**
-per bagian. Tampilkan persiapan hanya bila dijalankan. Cantumkan **Bagian 2 dari 3** dan waktu berjalan bila tersedia.
-Saat `retry`, tampilkan **Coba lagi dalam 5 detik · 1/3** dari `retry_wait`
-dan `retry_attempt` serta `retry_limit`. Jika koneksi putus, hentikan hitung mundur dan tampilkan
-**Status terakhir**. Jangan mengarang persentase atau perkiraan selesai.
+Sesudah HTTP 202 dan ID tugas diterima, tampilkan **Aman ditinggal — cek lagi
+nanti di Riwayat** dan ingatkan agar komputer server tetap menyala.
 
-Selama unggahan, minta pengguna tetap di layar. Setelah HTTP 202 dan `job_id`
-diterima, tampilkan **Aman ditinggal. Buka Riwayat untuk mengecek hasil.
-Biarkan komputer server menyala.** Tunggu status `completed` sebelum menandai
-selesai karena pembersihan berkas bisa terjadi di setiap bagian.
+Susun langkah vertikal dengan garis, centang, dan penanda aktif. Ikuti validasi,
+persiapan jika pemisahan pembicara aktif, unggahan ke Gemini, transkripsi, lalu
+pembersihan. Tampilkan bagian dan waktu sesuai data. Hitung mundur dari
+`retry_wait` dan waktu pembaruan. Jika koneksi putus, jeda dan tandai status
+terakhir. Hindari persentase atau estimasi rekaan. Tunggu `completed` karena
+pembersihan bisa terjadi di tiap bagian.
 
 ### 3. Hasil
 
-Buka tab **Transkrip**. Pisahkan giliran bicara dengan label tebal dan ruang
-antarparagraf. Tampilkan tab **SRT** bila tersedia. Pertahankan nomor, waktu,
-dan baris kosong saat menyalin atau mengunduh. Sediakan **Salin** dan
-**Unduh TXT** atau **Unduh SRT** sesuai tab aktif.
+Buka **Dialog** jika ada pembicara, selain itu **Teks**. Tampilkan **SRT**
+hanya bila tersedia. Tampilkan waktu bicara hanya jika ada data kata. Ketuk
+label pembicara untuk mengganti nama lokal dalam bagian yang sama. Pertahankan
+baris kosong SRT. **Salin** mengikuti tampilan dan **Unduh** mengambil hasil asli.
 
 ### 4. Riwayat
 
-Tampilkan tugas terbaru di atas. Setiap baris memuat nama, waktu, dan status.
-Ketuk untuk membuka progres, hasil, atau alasan gagal. Bedakan **Batalkan**
-untuk tugas aktif dan **Hapus** untuk tugas akhir. Minta konfirmasi sebelum
-menghapus. Saat kosong, tampilkan **Belum ada rekaman** dan **Pilih audio**.
+Urutkan yang terbaru di atas. Tampilkan nama, waktu, status, dan ringkasan
+kesalahan bila gagal. Ketuk tugas aktif untuk melanjutkan pemantauan atau tugas
+selesai untuk membaca hasil. Bedakan **Batalkan** dan **Hapus**. Minta konfirmasi.
 
 ## Pemeriksaan sebelum rilis
 
-Uji pada lebar 320 px, pembesaran teks 200%, dan saat papan ketik terbuka.
-Pastikan nama panjang membungkus, halaman bebas gulir horizontal, fokus terlihat,
-dan baris terakhir tetap terjangkau. Hormati preferensi pengurangan gerak.
+Uji layar 320 px, teks 200%, nama panjang, dan papan ketik terbuka. Hindari
+gulir horizontal. Pastikan baris terakhir terjangkau, fokus terlihat, dan
+preferensi pengurangan gerak dihormati. Lihat [contoh layar](docs/screenshots/).

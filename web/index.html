@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#101416">
+  <meta name="referrer" content="no-referrer">
+  <title>transkrip-id</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="gear" viewBox="0 0 24 24"><path d="m9.5 4 .7-2h3.6l.7 2 2.3 1.3 2.1-.4 1.8 3.2-1.4 1.6v4.6l1.4 1.6-1.8 3.2-2.1-.4-2.3 1.3-.7 2h-3.6l-.7-2-2.3-1.3-2.1.4-1.8-3.2 1.4-1.6V9.7L3.3 8.1l1.8-3.2 2.1.4Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+  <symbol id="audio" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 0v6h6M8 14v2m2.7-4v6m2.6-7v6m2.7-3v2"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v1M16 5a3.3 3.3 0 0 1 0 6.4M18 14.5a5 5 0 0 1 3.5 4.8v.7"/></symbol>
+  <symbol id="captions" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M6 12h3m4 0h5M6 16h6m4 0h2"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+  <symbol id="wave" viewBox="0 0 24 24"><path d="M2 10v4m5-9v14M12 2v20m5-15v10m5-7v4"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><path d="M3 4v5h5m-5 0a9.5 9.5 0 1 1 .5 8M12 7v5l3 2"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v3q0 2 2 2h14q2 0 2-2v-3"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24"><path d="m4 15 12-12 5 5L9 20l-6 1zM13 6l5 5"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.2"/></symbol>
+</svg>
+<header><div class="wrap row">
+  <img src="./icon.svg" width="29" height="29" alt=""><strong>transkrip-id</strong>
+  <button id="settings" aria-label="Pengaturan koneksi"><span class="state" id="health">Cek koneksi</span><svg><use href="#gear"/></svg></button>
+</div></header>
+<main class="wrap">
+  <div id="notice" role="alert" hidden></div>
+  <section id="upload">
+    <h1>Transkrip baru</h1>
+    <form id="uploadForm">
+      <input class="sr" type="file" id="file" accept=".aac,.m4a,.ogg,.opus,.mp3,.wav,.flac,.webm,.aiff,.mpeg" aria-label="Pilih file audio">
+      <label for="file" class="picker">
+        <svg><use href="#audio"/></svg>
+        <b id="filename">Pilih file audio</b>
+        <span id="filesize">AAC, M4A, MP3, dan lainnya · Maks. 2 GB</span>
+      </label>
+      <h2>Pengaturan transkrip</h2>
+      <label class="option"><svg><use href="#people"/></svg><span>Pisahkan pembicara</span><input id="diarize" type="checkbox" role="switch"></label>
+      <label class="option"><svg><use href="#captions"/></svg><span>Penanda waktu &amp; SRT</span><input id="timestamps" type="checkbox" role="switch"></label>
+      <label class="option"><svg><use href="#layers"/></svg><span>Mode latar belakang</span><input id="background" type="checkbox" role="switch" checked></label>
+      <details>
+        <summary class="option"><svg><use href="#book"/></svg><span>Kamus &amp; bahasa</span><svg><use href="#down"/></svg></summary>
+        <label>Istilah khusus (kamus)<input id="terms" placeholder="JakLingko, Unindra"></label>
+        <label>Bahasa tambahan<input id="languages" placeholder="en-US, ja-JP"></label>
+        <small>Pisahkan setiap entri dengan koma.</small>
+      </details>
+    </form>
+  </section>
+  <section id="tracking" hidden>
+    <div class="heading"><h1>Proses transkrip</h1><button class="new" aria-label="Transkrip baru"><svg><use href="#plus"/></svg></button></div>
+    <div class="fileline"><svg><use href="#audio"/></svg><b id="trackName"></b></div>
+    <div class="row meta"><span id="chunk"></span><span id="elapsed"></span></div>
+    <ol id="steps"></ol>
+    <p id="trackStatus" role="status"></p>
+    <p class="hint" id="safe"><svg><use href="#info"/></svg><span>Aman ditinggal — cek lagi nanti di Riwayat.<br>Biarkan komputer server menyala.</span></p>
+  </section>
+  <section id="result" hidden>
+    <div class="heading"><h1>Hasil transkrip</h1><button class="new" aria-label="Transkrip baru"><svg><use href="#plus"/></svg></button></div>
+    <div class="fileline"><svg><use href="#audio"/></svg><b id="resultName"></b></div>
+    <div id="tabs" class="row" role="group" aria-label="Tampilan hasil"></div>
+    <article id="content"></article>
+  </section>
+  <section id="history" hidden>
+    <div class="heading"><h1>Riwayat</h1><button id="refresh" aria-label="Muat ulang riwayat"><svg><use href="#clock"/></svg></button></div>
+    <div id="jobs"></div>
+  </section>
+</main>
+<footer>
+  <div class="wrap" id="actions">
+    <div id="startBar">
+      <p id="privacy">Audio dikirim ke Google untuk ditranskrip.</p>
+      <button form="uploadForm" id="start" class="primary" disabled>Mulai Transkrip <svg><use href="#arrow"/></svg></button>
+    </div>
+    <button id="cancel" class="secondary danger" hidden>Batalkan</button>
+    <div class="row" id="resultBar" hidden>
+      <button id="copyBtn" class="secondary"><svg><use href="#copy"/></svg>Salin</button>
+      <button id="downloadBtn" class="primary"><svg><use href="#download"/></svg>Unduh</button>
+    </div>
+  </div>
+  <nav class="wrap" aria-label="Navigasi utama">
+    <button id="home" aria-current="page"><svg><use href="#wave"/></svg>Transkrip</button>
+    <button id="recent"><svg><use href="#clock"/></svg>Riwayat</button>
+  </nav>
+</footer>
+<dialog id="sheet" aria-labelledby="sheetTitle">
+  <div class="heading"><h2 id="sheetTitle"></h2><button id="dismiss" aria-label="Tutup"><svg><use href="#close"/></svg></button></div>
+  <form id="connection" hidden>
+    <label>Alamat API<input id="base" type="url" required inputmode="url" autocomplete="off" autocapitalize="none"></label>
+    <label>Kunci API lokal (X-API-Key)<input type="password" id="key" autocomplete="off" placeholder="Opsional"></label>
+    <small>Gunakan token server transkrip-id. Jangan masukkan kunci Gemini. Pengaturan disimpan di perangkat ini.</small>
+    <button class="primary">Simpan &amp; cek koneksi</button>
+  </form>
+  <form id="rename" hidden>
+    <label>Nama pembicara<input id="alias" maxlength="48" autocomplete="off"></label>
+    <small>Nama hanya berubah pada tampilan dan salinan di perangkat ini. Unduhan memakai label asli.</small>
+    <button class="primary">Simpan nama</button>
+  </form>
+  <div id="downloads" hidden></div>
+  <form id="confirm" hidden><p id="question"></p><button id="accept" class="secondary danger"></button></form>
+  <p id="sheetError" role="alert" hidden></p>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,4 +1,4 @@
-# transkrip-id V2.1 — Transkripsi rekaman bahasa Indonesia
+# transkrip-id v3.0.0 — Transkripsi rekaman bahasa Indonesia
 
 Gunakan Python 3.11 atau lebih baru. Jalankan perintah berikut dari folder
 utama repositori, tempat `transcribe.py` berada. SDK yang digunakan adalah
@@ -236,8 +236,57 @@ terhenti mendadak, tugas yang terputus ditandai gagal saat server kembali aktif.
 Unggah ulang bila diperlukan. Pembatalan menunggu operasi aktif selesai dan
 tidak menjamin tugas di server Gemini ikut berhenti.
 
+## Fase 3 — Aplikasi web di ponsel
+
+Jalankan API sesuai Fase 2. Di terminal kedua, dari folder utama jalankan
+
+```sh
+python -m http.server 8080 --bind 127.0.0.1 --directory web
+```
+
+Buka [aplikasi lokal](http://127.0.0.1:8080/). Untuk uji Wi-Fi privat, ganti
+alamat kedua server saat menjalankannya dengan `0.0.0.0`. Misalnya, jika IP
+komputer `192.168.1.10`, buka `http://192.168.1.10:8080/` di ponsel. Tambahkan
+`http://192.168.1.10:8080` ke `CORS_ORIGINS` di server dan mulai ulang API.
+Gunakan **hanya** folder `web/` sebagai akar situs agar `.env` dan database
+tidak ikut terbuka.
+
+1. Ketuk ikon pengaturan. Isi alamat API, misalnya `http://192.168.1.10:8000`,
+   dan nilai `API_AUTH_TOKEN`. Tunggu status **OK**. Kunci Gemini tetap di server.
+2. Pilih rekaman, atur opsi, lalu ketuk **Mulai Transkrip**. Tunggu unggahan
+   diterima sebelum beralih aplikasi. Riwayat menampilkan 20 tugas terakhir.
+3. Ketuk nama pembicara di **Dialog** untuk mengubah label lokal per bagian.
+   **Salin** mengikuti tampilan. **Unduh** mengambil TXT, SRT bila tersedia,
+   atau JSON asli dari server.
+
+Alamat, token API lokal, penanda tugas aktif, dan nama pembicara disimpan di
+`localStorage`. Gunakan perangkat tepercaya dan hapus data situs setelah
+memakai perangkat bersama. Token memberi akses ke semua tugas di server.
+
+### Pemasangan dan hosting
+
+Publikasikan isi `web/` sebagai situs statis di Vercel atau GitHub Pages,
+tanpa proses build. Gunakan asal situs, termasuk skema dan port tanpa jalur,
+pada `CORS_ORIGINS`. Situs HTTPS memerlukan API HTTPS yang dapat dijangkau
+perangkat. Peramban bisa memblokir koneksi ke alamat HTTP di LAN.
+
+Gunakan HTTPS atau localhost untuk mengaktifkan service worker. Di Safari iOS,
+pilih **Bagikan → Tambahkan ke Layar Utama**. Di Chrome Android, pilih
+**Instal aplikasi** atau **Tambahkan ke layar utama**. HTTP biasa di IP LAN
+hanya cocok untuk uji jaringan privat. Saat luring, kerangka aplikasi dapat
+dibuka kembali. Unggah, progres, riwayat, dan hasil tetap memerlukan API.
+Naikkan versi cache di `web/sw.js` saat merilis perubahan aset.
+
+Contoh layar 390 × 844 dengan data simulasi tersedia untuk
+[unggah](docs/screenshots/upload.png), [progres](docs/screenshots/progress.png),
+[dialog](docs/screenshots/dialog.png), [SRT](docs/screenshots/srt.png), dan
+[riwayat](docs/screenshots/history.png).
+
 ## Uji luring
 
 Setelah dependensi terpasang, jalankan `python -m unittest discover -v` dari folder ini.
 Pengujian menggunakan SDK asli dengan respons HTTP simulasi dan memblokir
 koneksi soket. Tidak perlu kunci API atau rekaman asli.
+
+Jika Node.js tersedia, jalankan `node scripts/check-web.mjs` untuk memeriksa
+sintaks JavaScript, HTML, manifes, dan ikon. Lihat [catatan perubahan](CHANGELOG.md).
