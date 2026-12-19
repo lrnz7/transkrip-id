@@ -1,0 +1,14 @@
+.env*
+.venv/
+__pycache__/
+*.txt
+!requirements.txt
+*.[mM]4[aA]
+*.[oO][gG][gG]
+*.[oO][pP][uU][sS]
+*.[mM][pP]3
+*.[wW][aA][vV]
+*.[fF][lL][aA][cC]
+*.[wW][eE][bB][mM]
+*.[aA][iI][fF][fF]
+*.[mM][pP][eE][gG]
