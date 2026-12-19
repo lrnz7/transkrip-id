@@ -1,4 +1,4 @@
-# transkrip-id V2 — Transkripsi rekaman bahasa Indonesia
+# transkrip-id V2.1 — Transkripsi rekaman bahasa Indonesia
 
 Gunakan Python 3.11 atau lebih baru. Jalankan perintah berikut dari folder
 utama repositori, tempat `transcribe.py` berada. SDK yang digunakan adalah
@@ -86,6 +86,20 @@ Gunakan UTF-8 dan satu istilah per baris. Baris kosong dan baris yang diawali
 tanpa membedakan huruf besar dan kecil. Jika jumlahnya melebihi 1.000, CLI
 memberi peringatan dan hanya mengirim 1.000 istilah unik pertama ke Gemini.
 Jangan masukkan informasi rahasia ke dalam kamus.
+
+## Progres dan percobaan ulang
+
+CLI menampilkan tahap, waktu sejak mulai, dan nomor potongan di stderr.
+Terminal interaktif menampilkan animasi. Jika stderr dialihkan ke berkas,
+CLI menulis baris progres biasa. Teks transkrip di stdout tetap bersih.
+
+Gangguan koneksi dan respons HTTP 429, 500, 502, 503, atau 504 memicu
+maksimal tiga percobaan ulang per operasi setelah 5, 15, dan 30 detik.
+Jika pemeriksaan status gagal, CLI memeriksa kembali tugas yang sama.
+Jika koneksi terputus setelah server menerima permintaan pembuatan tugas,
+percobaan ulang bisa menghasilkan tugas dan biaya tambahan. Untuk tugas
+yang gagal atau dibatalkan, CLI menampilkan kode dan pesan jika tersedia.
+Periksa isi log sebelum membagikannya.
 
 ## Privasi dan batas layanan
 

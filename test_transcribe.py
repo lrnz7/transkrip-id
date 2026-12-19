@@ -64,6 +64,9 @@ class TranscribeTests(unittest.TestCase):
             return httpx2.Response(200, request=request, json={"file": self.upload},
                                    headers={"x-goog-upload-status": "final"})
         result = self.responses.pop(0)
+        if isinstance(result, httpx2.Response):
+            result.request = request
+            return result
         if isinstance(result, BaseException):
             raise result
         return httpx2.Response(200, request=request, json=result)
@@ -272,3 +275,79 @@ class TranscribeTests(unittest.TestCase):
         self.assertEqual(cli.audio_parts(self.audio, Path.cwd()), [self.audio])
         with self.assertRaisesRegex(cli.TranscriptionError, "ffmpeg"):
             cli.audio_parts(self.audio, Path.cwd())
+
+    def http_error(self, status):
+        return httpx2.Response(status, json={"error": {"code": status, "message": "private"}})
+
+    def test_retry_503_then_success(self):
+        self.responses = [self.http_error(503), interaction(), {}]
+        self.assertEqual(self.invoke(), 0, self.stderr.getvalue())
+        self.assertIn("HTTP 503", self.stderr.getvalue())
+        self.assertIn("5 detik (1/3)", self.stderr.getvalue())
+        self.assertEqual(self.stdout.getvalue(), TEXT + "\n")
+        self.assertEqual(len(self.requests), 5)
+        self.assert_deleted()
+
+    def test_permanent_http_errors(self):
+        for status in (400, 401, 403, 404):
+            with self.subTest(status=status):
+                self.requests.clear()
+                self.responses = [self.http_error(status), {}]
+                self.assertEqual(self.invoke(), 1)
+                self.assertIn(f"HTTP {status}", self.stderr.getvalue())
+                self.assertNotIn("mencoba ulang", self.stderr.getvalue())
+                self.assertNotIn("private", self.stderr.getvalue())
+                self.assertEqual(len(self.requests), 4)
+                self.assert_deleted()
+
+    def test_non_tty_progress(self):
+        self.responses = [interaction("queued"), interaction(), {}]
+        self.assertEqual(self.invoke("--background"), 0)
+        log = self.stderr.getvalue()
+        self.assertNotIn("\r", log)
+        self.assertNotIn("[2/5]", log)
+        for step in (1, 3, 4, 5):
+            self.assertRegex(log, rf"\[\d+s\] \[{step}/5\]")
+        self.assertIn("chunk 1/1", log)
+        self.assertIn("latar belakang", log)
+        self.assertEqual(self.stdout.getvalue(), TEXT + "\n")
+
+    def test_failed_interaction_details(self):
+        for status in ("failed", "cancelled"):
+            with self.subTest(status=status):
+                result = interaction(status)
+                result["errors"] = [{"code": "BAD_AUDIO",
+                                     "message": "Audio rusak. offline key=secret123"}]
+                self.responses = [interaction("queued"), result, {}]
+                self.assertEqual(self.invoke("--background"), 1)
+                log = self.stderr.getvalue()
+                self.assertIn(status, log)
+                self.assertIn("BAD_AUDIO - Audio rusak.", log)
+                self.assertNotIn("offline", log)
+                self.assertNotIn("secret123", log)
+                self.assert_deleted()
+
+    def test_retry_limit(self):
+        self.responses = [self.http_error(n) for n in (429, 500, 502, 504)] + [{}]
+        with patch("time.sleep") as sleep:
+            self.assertEqual(self.invoke(), 1)
+            self.assertEqual(sleep.call_count, 50)
+        self.assertIn("30 detik (3/3)", self.stderr.getvalue())
+        self.assertIn("HTTP 504", self.stderr.getvalue())
+        self.assert_deleted()
+
+    def test_connection_retry_during_poll(self):
+        self.responses = [interaction("queued"), httpx2.ConnectError("sensitive"),
+                          interaction(), {}]
+        self.assertEqual(self.invoke("--background"), 0, self.stderr.getvalue())
+        self.assertIn("Koneksi terputus", self.stderr.getvalue())
+        self.assertNotIn("sensitive", self.stderr.getvalue())
+        self.assertEqual([r.method for r in self.requests[2:]], ["POST", "GET", "GET", "DELETE"])
+        self.assert_deleted()
+
+    def test_tty_interrupt_stops_spinner(self):
+        self.stderr.isatty = lambda: True
+        self.responses = [interaction("queued"), KeyboardInterrupt(), {}]
+        self.assertEqual(self.invoke("--background"), 130)
+        self.assertFalse(any(t.name == "transcribe-spinner" for t in cli.threading.enumerate()))
+        self.assert_deleted()
