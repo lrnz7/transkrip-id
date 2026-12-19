@@ -96,6 +96,10 @@ CLI menulis baris progres biasa. Teks transkrip di stdout tetap bersih.
 Gangguan koneksi dan respons HTTP 429, 500, 502, 503, atau 504 memicu
 maksimal tiga percobaan ulang per operasi setelah 5, 15, dan 30 detik.
 Jika pemeriksaan status gagal, CLI memeriksa kembali tugas yang sama.
+Jika tugas latar belakang berstatus `failed` karena gangguan sementara
+(misalnya `UNAVAILABLE` atau permintaan tinggi), CLI membuat tugas baru dengan
+unggahan yang sama. Kegagalan saat membuat tugas dan kegagalan sementara
+pada tugas itu berbagi batas tiga percobaan ulang.
 Jika koneksi terputus setelah server menerima permintaan pembuatan tugas,
 percobaan ulang bisa menghasilkan tugas dan biaya tambahan. Untuk tugas
 yang gagal atau dibatalkan, CLI menampilkan kode dan pesan jika tersedia.
@@ -116,6 +120,35 @@ Mode ini mengizinkan penyimpanan interaksi oleh Gemini. Penghapusan unggahan
 tidak menghapus riwayat interaksi. Batas waktu pemantauan adalah 10 menit
 untuk pemrosesan unggahan dan 2 jam untuk tugas latar belakang. Menghentikan
 CLI tidak membatalkan tugas di server.
+
+## Fase 1 — Memanggil mesin transkripsi dari Python
+
+Impor `transcribe_audio` dari `core.py`. Atur `GEMINI_API_KEY` atau
+`GOOGLE_API_KEY` di lingkungan proses, atau berikan `api_key` saat memanggil
+fungsi. Hanya CLI yang memuat `.env` secara otomatis.
+
+```python
+from threading import Event
+from core import transcribe_audio
+
+batal = Event()
+progres = []
+hasil = transcribe_audio(
+    "wawancara.aac", diarize=True, timestamps=True, background=True,
+    terms=["Unindra"], on_progress=progres.append, cancel_event=batal,
+)
+teks = hasil["text"]
+subtitel = hasil["srt"]
+```
+
+Fungsi sinkron ini mengembalikan kamus siap JSON berisi `text`, `segments`,
+`words`, `srt`, dan `metadata` tanpa mencetak atau menyimpan hasil. Jika
+durasi tidak diketahui, `metadata["duration_seconds"]` bernilai `None`.
+Setiap peristiwa progres memuat `stage`, `message`, dan `elapsed_seconds`.
+Saat mencoba ulang, `retry_wait` menunjukkan sisa detik. Panggil `batal.set()`
+dari utas lain untuk menghentikan penantian atau membatalkan setelah operasi
+aktif selesai. Mesin tetap mencoba menghapus unggahan dan memunculkan
+`TranscriptionCancelled`, turunan `TranscriptionError`.
 
 ## Uji luring
 
