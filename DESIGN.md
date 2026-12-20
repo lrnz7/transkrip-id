@@ -1,4 +1,4 @@
-# transkrip-id · Fase 3.1
+# Notula · v4.1.0
 
 Pengguna perlu tahu rekaman mana yang diproses, kapan boleh menutup layar,
 dan cara membaca atau menyimpan hasilnya. Gunakan bahasa Indonesia sehari-hari.
@@ -6,16 +6,22 @@ Setiap elemen harus membantu salah satu tugas itu.
 
 ## Sistem visual
 
-- Mode gelap bawaan. Latar datar `#101416`, permukaan `#191F21`, teks utama
-  `#F4F6F5`, teks pendukung `#B2BFBD`. Gunakan garis tipis dan ruang untuk
-  memisahkan bagian. Hindari tumpukan kartu, gradasi khas AI, ikon kilau,
-  gelombang dekoratif, statistik rekaan, dan slogan pemasaran.
-- Satu aksen mint `#63E6B5` untuk aksi utama, pilihan aktif, dan tanda selesai.
-  Gunakan teks gelap di atas mint. Amber `#FFC266` berarti sibuk atau mencoba
-  ulang. Merah `#FF8585` menandai kegagalan atau pembatalan. Sertakan label
-  pada setiap status. Kontras minimum teks 4,5:1 dan indikator fokus 3:1.
-- Tema terang memakai latar `#F2F4F3`, permukaan putih, teks `#111816` dan
-  `#4D5D5A`, serta aksen `#005648`. Letakkan pilihan tema di pengaturan saja.
+- **Notula** memakai gelombang suara putih di atas persegi `#0A0A0A`.
+  Ikuti kesederhanaan Memo Suara iOS. Hindari gradasi, efek cahaya, ikon
+  kilau, statistik rekaan, tumpukan kartu, dan slogan.
+- Tema gelap bawaan memakai latar `#0A0A0A`, permukaan `#161618` dan
+  `#1C1C1E`, teks `#F5F5F7` dan `#98989D`. Tombol utama putih bertulisan hitam.
+- Tema terang memakai latar `#F2F2F7`, permukaan putih, teks hitam dan
+  `#636366`. Tombol utama hitam bertulisan putih. Pilihan tema dan baris
+  hak cipta hanya muncul di bagian pengaturan.
+- Pertahankan **OK** dan **Selesai** dalam warna netral. Gunakan kuning
+  `#FFD60A` (terang `#804600`) untuk menunggu atau mencoba lagi. Merah
+  `#FF453A` (terang `#D70015`) untuk kesalahan, pembatalan, dan aksi hapus.
+  Sertakan teks status. Targetkan kontras 7:1 untuk isi transkrip, minimal
+  4,5:1 untuk teks pendukung dan 3:1 untuk kontrol serta indikator fokus.
+- Gunakan radius 10–12 px untuk tombol, kolom isian, dan panel. Sisakan
+  bentuk kapsul untuk pemilih tab dan label pembicara. Gunakan tombol
+  lingkaran untuk pencarian dan penutup hasil.
 - Batasi efek kaca pada bilah atas saat digulir, bilah aksi hasil, navigasi
   bawah, dan panel dialog. Gunakan satu garis tipis tanpa bayangan bertumpuk.
   Biarkan formulir, riwayat, dan transkrip tetap solid.
@@ -32,14 +38,15 @@ area sentuh 48 × 48 px (minimal 44 × 44 px di layar sempit), jarak antaraksi
 
 Tampilkan status koneksi di samping ikon pengaturan. **OK** berarti server
 merespons dan daftar tugas bisa diakses. Bedakan **Luring** dan **Kunci salah**.
-Gunakan panel bawah di ponsel dan dialog di desktop.
+Gunakan panel bawah di ponsel dan dialog di desktop. Beri ruang untuk
+sensor di atas layar dan indikator utama iOS di bawah bilah navigasi.
 
 ### 1. Transkrip baru
 
 Dahulukan **Pilih file audio**, lalu nama, ukuran, dan opsi mengganti file.
 Tampilkan tiga sakelar. Aktifkan mode latar belakang sejak awal. Lipat kamus
 dan bahasa tambahan. Jelaskan tujuan pengiriman audio di dekat **Mulai Transkrip**.
-Selama unggahan, cegah kirim ganda dan minta pengguna tetap di halaman.
+Selama unggahan, cegah kirim ganda dan ingatkan pengguna untuk tetap di halaman.
 
 ### 2. Progres
 
@@ -61,14 +68,18 @@ label pembicara untuk mengganti nama lokal dalam bagian yang sama. Pertahankan
 baris kosong SRT. **Salin** mengikuti tampilan dan **Unduh** mengambil hasil asli.
 
 Tempatkan kaca pembesar di kiri **×**. Buka pencarian di bawah pemilih tab
-hanya saat diminta. Bedakan kecocokan aktif dengan warna dan garis bawah.
+saat ikon diketuk. Bedakan kecocokan aktif dengan warna dan garis bawah.
 Pastikan kecocokan terlihat di antara kontrol pencarian dan bilah aksi.
 
 ### 4. Riwayat
 
 Urutkan yang terbaru di atas. Tampilkan nama, waktu, status, dan ringkasan
 kesalahan bila gagal. Ketuk tugas aktif untuk melanjutkan pemantauan atau tugas
-selesai untuk membaca hasil. Bedakan **Batalkan** dan **Hapus**. Minta konfirmasi.
+selesai untuk membaca hasil. Bedakan **Batalkan** dan **Hapus**.
+
+Tampilkan salinan lokal lebih dulu. Gabungkan hasil server dengan ID yang sama
+dalam satu baris. Pakai teks redup **Lokal** bila hanya tersedia di perangkat.
+Sebutkan lokasi salinan yang akan dihapus di dalam dialog konfirmasi.
 
 ## Pemeriksaan sebelum rilis
 

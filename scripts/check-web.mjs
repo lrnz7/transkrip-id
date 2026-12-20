@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = new URL('../web/', import.meta.url);
 const read = file => readFileSync(new URL(file, root), 'utf8');
-for (const file of ['app.js', 'sw.js']) {
+for (const file of ['app.js', 'results.js', 'sw.js']) {
   execFileSync(process.execPath, ['--check', fileURLToPath(new URL(file, root))]);
 }
 const html = read('index.html');
@@ -26,6 +26,9 @@ for (const { src } of manifest.icons) {
   assert(src.startsWith('./'), src);
   assert(readFileSync(new URL(src, root)).length, src);
 }
+assert.equal(manifest.name, 'Notula');
+assert.equal(manifest.short_name, 'Notula');
+assert.match(html, /<title>Notula<\/title>/);
 assert.equal(manifest.display, 'standalone');
 for (const size of [180, 192, 512]) {
   const file = 'icon-' + size + '.png';

@@ -3,13 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-  <meta name="theme-color" content="#101416">
+  <meta name="theme-color" content="#0A0A0A">
   <meta name="referrer" content="no-referrer">
-  <title>transkrip-id</title>
+  <meta name="apple-mobile-web-app-title" content="Notula">
+  <title>Notula</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg">
   <link rel="apple-touch-icon" href="./icon-180.png">
   <link rel="stylesheet" href="./styles.css">
+  <script defer src="./results.js"></script>
   <script defer src="./app.js"></script>
 </head>
 <body>
@@ -35,7 +37,7 @@
   <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.2"/></symbol>
 </svg>
 <header><div class="wrap row">
-  <img src="./icon.svg" width="29" height="29" alt=""><strong>transkrip-id</strong>
+  <img src="./icon.svg" width="29" height="29" alt=""><strong>Notula</strong>
   <button id="settings" aria-label="Pengaturan"><span class="state" id="health" role="status">Cek koneksi</span><svg><use href="#gear"/></svg></button>
 </div>
   <p class="wrap busy" id="wake" hidden>Membangunkan server (~1 menit) · <span id="wakeTime"></span></p>
@@ -123,9 +125,10 @@
       <label><input type="radio" name="theme" value="light">Terang</label>
     </fieldset>
     <label>Alamat API<input id="base" type="url" placeholder="https://…" inputmode="url" autocomplete="off" autocapitalize="none"></label>
-    <label>Kunci API lokal (X-API-Key)<input type="password" id="key" autocomplete="off" placeholder="Opsional"></label>
-    <small>Gunakan token server transkrip-id. Jangan masukkan kunci Gemini. Pengaturan disimpan di perangkat ini.</small>
+    <label>Kunci API (X-API-Key)<input type="password" id="key" autocomplete="off" placeholder="Opsional"></label>
+    <small>Gunakan token server Notula. Jangan masukkan kunci Gemini. Perangkat ini menyimpan pengaturan dan hingga 15 hasil terbaru.</small>
     <button class="primary">Simpan &amp; cek koneksi</button>
+    <small id="copyright">© 2026 Lorenzo Calvin · v4.1.0</small>
   </form>
   <form id="rename" hidden>
     <label>Nama pembicara<input id="alias" maxlength="48" autocomplete="off"></label>

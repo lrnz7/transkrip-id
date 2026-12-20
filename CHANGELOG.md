@@ -6,6 +6,27 @@ repositori belum memiliki tag rilis. Tanggal mengikuti tanggal penulis di Git.
 
 ## [Belum dirilis]
 
+## [v4.1.0] - 2026-12-20
+
+### Ditambahkan
+
+- Riwayat menggabungkan data server dan hingga 15 hasil selesai terbaru
+  di IndexedDB. Hasil **Lokal** dapat dibuka, dicari, disalin, diunduh,
+  dan dihapus dengan konfirmasi saat server tidak tersedia.
+- Baris hak cipta Lorenzo Calvin dan versi aplikasi di bagian pengaturan.
+
+### Diubah
+
+- Aplikasi web berganti nama menjadi **Notula**. Ikon gelombang suara dan
+  tema monokrom gelap serta terang terinspirasi Memo Suara iOS.
+- Bilah atas, aksi, dan navigasi menyesuaikan area aman iOS. Cache aplikasi
+  diperbarui ke `v4.1.0`. Panduan publikasi kini menggunakan Vercel dan Render.
+
+### Dihapus
+
+- Alur GitHub Pages di `.github/workflows/pages.yml` karena antarmuka
+  sudah diterbitkan langsung melalui Vercel.
+
 ## [v4.0.0] - 2026-12-20
 
 ### Ditambahkan
@@ -96,7 +117,8 @@ repositori belum memiliki tag rilis. Tanggal mengikuti tanggal penulis di Git.
   menambahkan dukungan `.aac` dengan tipe media `audio/aac`.
 
 [Belum dirilis]: https://github.com/lrnz7/transkrip-id/commits/main/
-[v4.0.0]: https://github.com/lrnz7/transkrip-id/compare/4148a5b...main
+[v4.1.0]: https://github.com/lrnz7/transkrip-id/compare/cda4827...main
+[v4.0.0]: https://github.com/lrnz7/transkrip-id/compare/4148a5b...cda4827
 [v3.1.0]: https://github.com/lrnz7/transkrip-id/compare/c7725f3...4148a5b
 [v3.0.0]: https://github.com/lrnz7/transkrip-id/compare/3334aba...c7725f3
 [v2.1.0]: https://github.com/lrnz7/transkrip-id/compare/7c80a44...3334aba

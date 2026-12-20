@@ -1,4 +1,8 @@
-# transkrip-id v4.0.0 — Transkripsi rekaman bahasa Indonesia
+# Notula v4.1.0 — Transkripsi rekaman bahasa Indonesia
+
+**Notula** adalah nama aplikasi web proyek `transkrip-id`. Antarmuka di
+Vercel memakai tema monokrom gelap atau terang. API dan FFmpeg berjalan
+di Render atau di komputer sendiri. Nama repositori dan perintah CLI tetap sama.
 
 Gunakan Python 3.11 atau lebih baru. Jalankan perintah berikut dari folder
 utama repositori, tempat `transcribe.py` berada. SDK yang digunakan adalah
@@ -257,8 +261,8 @@ tidak ikut terbuka.
 2. Pilih rekaman, atur opsi, lalu ketuk **Mulai Transkrip**. Tunggu unggahan
    diterima sebelum beralih aplikasi. Riwayat menampilkan 20 tugas terakhir.
 3. Ketuk nama pembicara di **Dialog** untuk mengubah label lokal per bagian.
-   **Salin** mengikuti tampilan. **Unduh** mengambil TXT, SRT bila tersedia,
-   atau JSON asli dari server.
+   **Salin** mengikuti tampilan. **Unduh** membuat TXT, SRT bila tersedia,
+   atau JSON dari hasil asli tanpa perubahan nama dan sorotan pencarian.
 4. Ketuk kaca pembesar untuk mencari di tab aktif. Di **Dialog**, nama
    pembicara juga bisa dicari. Gunakan ↑ dan ↓ untuk berpindah antarkecocokan.
    Ketuk kaca pembesar lagi untuk menutup pencarian atau **×** di pojok kanan
@@ -271,9 +275,33 @@ Alamat, token API lokal, penanda tugas aktif, dan nama pembicara disimpan di
 `localStorage`. Gunakan perangkat tepercaya dan hapus data situs setelah
 memakai perangkat bersama. Token memberi akses ke semua tugas di server.
 
+### Salinan lokal di Riwayat
+
+Notula menyimpan hingga **15 hasil selesai terbaru** di IndexedDB pada
+peramban ini. Salinan dibuat ketika hasil diterima. Saat **Riwayat** terbuka,
+Notula juga mengambil hasil terbaru yang belum tersimpan, satu per satu.
+Berkas audio tidak ikut disimpan. Biarkan aplikasi menerima hasil sebelum
+server berhenti agar salinan tersedia.
+
+**Riwayat** langsung menampilkan salinan untuk alamat API yang dipilih,
+lalu menggabungkannya dengan daftar dari server. Label **Lokal** berarti
+hasil hanya tersedia dari perangkat saat itu. Saat server tidur atau
+riwayat Render hilang, hasil ini tetap bisa dibuka, dicari, disalin, dan
+diunduh sebagai TXT, JSON, atau SRT jika tersedia.
+
+Konfirmasi **Hapus** menyebutkan lokasi yang akan dihapus. Menghapus entri
+**Lokal** hanya menghapus salinan di perangkat. Jika hasil masih ada di server,
+hasil itu bisa muncul lagi saat tersambung. Menghapus entri server juga
+menghapus salinan di peramban ini.
+
+Salinan bergantung pada alamat situs, peramban, dan ruang penyimpanan.
+Siapa pun yang memakai profil peramban yang sama dapat membacanya.
+Menghapus data situs atau menutup sesi privat dapat menghilangkan salinan.
+**Unduh hasil penting** untuk menyimpannya secara permanen.
+
 ### Pemasangan dan hosting
 
-Publikasikan isi `web/` sebagai situs statis di Vercel atau GitHub Pages,
+Publikasikan isi `web/` sebagai situs statis di Vercel,
 tanpa proses build. Gunakan asal situs, termasuk skema dan port tanpa jalur,
 pada `CORS_ORIGINS`. Situs HTTPS memerlukan API HTTPS yang dapat dijangkau
 perangkat. Peramban bisa memblokir koneksi ke alamat HTTP di LAN.
@@ -282,25 +310,27 @@ Gunakan HTTPS atau localhost untuk mengaktifkan service worker. Di Safari iOS,
 pilih **Bagikan → Tambahkan ke Layar Utama**. Di Chrome Android, pilih
 **Instal aplikasi** atau **Tambahkan ke layar utama**. HTTP biasa di IP LAN
 hanya cocok untuk uji jaringan privat. Saat luring, kerangka aplikasi dapat
-dibuka kembali. Unggah, progres, riwayat, dan hasil tetap memerlukan API.
+dibuka kembali bersama hasil lokal. Unggahan, progres, dan sinkronisasi
+riwayat tetap memerlukan API.
 Naikkan versi cache di `web/sw.js` saat merilis perubahan aset.
 
 Contoh layar 390 × 844 dengan data simulasi tersedia untuk
-[unggah MP4](docs/screenshots/upload-light.png), [progres](docs/screenshots/progress.png),
-[pencarian](docs/screenshots/dialog-search-dark.png), [dialog terang](docs/screenshots/dialog-light.png),
-[SRT](docs/screenshots/srt.png), dan
-[riwayat](docs/screenshots/history.png).
+[unggah](docs/screenshots/upload-dark.png), [pengaturan](docs/screenshots/settings-dark.png),
+[progres](docs/screenshots/progress.png), [dialog gelap](docs/screenshots/dialog-dark.png),
+[dialog terang](docs/screenshots/dialog-light.png), [pencarian](docs/screenshots/dialog-search-dark.png),
+[SRT](docs/screenshots/srt.png), [riwayat](docs/screenshots/history.png), dan
+[hasil lokal](docs/screenshots/history-local.png).
 
 ## Deploy Gratis (PC Mati Tetap Jalan)
 
-GitHub Pages menyajikan aplikasi web. Render menjalankan API dan FFmpeg.
+Vercel menyajikan Notula. Render menjalankan API dan FFmpeg.
 Sesudah keduanya aktif, cukup gunakan peramban di ponsel. Cara menjalankan
 CLI dan server lokal di Windows tetap sama.
 
-1. **GitHub Pages.** Di repositori, buka **Settings → Pages → Source** dan pilih
-   **GitHub Actions**. Setiap push ke `main` menerbitkan hanya isi `web/`.
-   Jika Pages baru diaktifkan setelah push, buka **Actions → Deploy PWA to
-   GitHub Pages → Run workflow** dan pilih `main`.
+1. **Vercel.** Impor repositori `lrnz7/transkrip-id`, pilih **Other**, tetapkan
+   **Root Directory** ke `web`, lalu deploy sebagai situs statis tanpa perintah
+   build. Gunakan URL HTTPS produksi yang diberikan Vercel. Jangan simpan
+   token server atau kunci Gemini di berkas web.
 2. **Render.** Pilih **New → Blueprint**, hubungkan repositori ini, lalu
    terapkan `render.yaml`. Untuk pengaturan manual, pilih **New → Web Service
    → Docker**, paket **Free**, direktori utama repositori, dan jalur pemeriksaan
@@ -310,11 +340,11 @@ CLI dan server lokal di Windows tetap sama.
    |---|---|
    | `GEMINI_API_KEY` | Kunci Gemini milik Anda. Simpan hanya di server. |
    | `API_AUTH_TOKEN` | Token acak pribadi, misalnya hasil `python -c "import secrets; print(secrets.token_urlsafe(32))"`. |
-   | `CORS_ORIGINS` | `https://lrnz7.github.io` tanpa jalur proyek atau garis miring akhir. |
+   | `CORS_ORIGINS` | Asal situs produksi Vercel, misalnya `https://nama-proyek.vercel.app`, tanpa jalur atau garis miring akhir. |
 
 3. **Hubungkan aplikasi.** Buka URL HTTPS dari Render dengan tambahan `/health`.
    Pastikan responsnya `{"status":"ok"}`. Buka
-   [transkrip-id](https://lrnz7.github.io/transkrip-id/) → **Pengaturan**.
+   Notula di URL Vercel → **Pengaturan**.
    Masukkan URL HTTPS Render tanpa `/health` dan nilai `API_AUTH_TOKEN`
    sebagai kunci API. Ketuk **Simpan & cek koneksi**. Jangan masukkan kunci
    Gemini. Token tersimpan di peramban dan memberi akses ke seluruh riwayat.
@@ -327,7 +357,7 @@ CLI dan server lokal di Windows tetap sama.
   dan ketuk **Simpan & cek koneksi** untuk mencoba lagi.
 - SQLite dan unggahan di `DATA_DIR=/tmp/transkrip-id` bersifat sementara.
   Riwayat bisa hilang saat layanan tidur, dimulai ulang, atau di-deploy ulang.
-  **Selalu Salin atau Unduh hasil segera setelah selesai.**
+  Walau ada salinan lokal, selalu **Salin** atau **Unduh** hasil penting.
 - RAM hanya 512 MB. Kontainer menjalankan satu proses Uvicorn dan memproses
   satu transkripsi sekaligus. Mulai dengan rekaman pendek. Batas unggahan
   aplikasi 2 GB tidak menjamin berkas sebesar itu bisa diproses di Render.

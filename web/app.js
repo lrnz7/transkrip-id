@@ -2,6 +2,7 @@
 
 const $ = id => document.getElementById(id);
 const main = document.querySelector('main');
+// Keep the existing keys for connection settings, themes and speaker aliases.
 const storage = {
   get(key) {
     try { return JSON.parse(localStorage.getItem('transkrip-id:' + key)); }
@@ -59,7 +60,7 @@ function toast(text) {
 
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#F2F4F3' : '#101416';
+  document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#F2F2F7' : '#0A0A0A';
   $('connection').elements.theme.value = theme;
 }
 setTheme(storage.get('theme') === 'light' ? 'light' : 'dark');
@@ -134,7 +135,7 @@ function connection(text, style) {
   $('health').className = 'state ' + style;
 }
 
-async function request(path, { method = 'GET', body, blob = false, controller = new AbortController() } = {}) {
+async function request(path, { method = 'GET', body, controller = new AbortController() } = {}) {
   const server = config;
   if (!server.base) throw new Error('Isi alamat API di pengaturan.');
   const probe = path === '/health';
@@ -143,7 +144,7 @@ async function request(path, { method = 'GET', body, blob = false, controller = 
   if (!probe && checking && !(await checking.ready)) {
     throw new Error('Server belum terhubung. Periksa alamat API dan jaringan.');
   }
-  const timeout = body ? null : setTimeout(() => controller.abort(), probe ? 6000 : blob ? 120000 : 15000);
+  const timeout = body ? null : setTimeout(() => controller.abort(), probe ? 6000 : 15000);
   const headers = {};
   if (server.key && !probe) headers['X-API-Key'] = server.key;
   try {
@@ -161,7 +162,7 @@ async function request(path, { method = 'GET', body, blob = false, controller = 
       error.status = response.status;
       throw error;
     }
-    const value = response.status === 204 ? null : await (blob ? response.blob() : response.json());
+    const value = response.status === 204 ? null : await response.json();
     if (server === config && !probe && !checking) connection('OK', 'ok');
     return value;
   } catch (error) {
@@ -247,7 +248,7 @@ $('base').oninput = () => {
 $('connection').onsubmit = event => {
   event.preventDefault();
   if (/^(AIza|GEMINI_API_KEY|GOOGLE_API_KEY)/i.test($('key').value.trim())) {
-    $('sheetError').textContent = 'Gunakan token API lokal. Kunci Gemini hanya untuk server.';
+    $('sheetError').textContent = 'Gunakan token server Notula. Kunci Gemini hanya untuk server.';
     $('sheetError').hidden = false;
     return;
   }
@@ -412,7 +413,7 @@ async function poll() {
     stale = false;
     notice();
     if (data.status === 'completed') {
-      const payload = await request(route(tracked.id) + '/result');
+      const payload = await completedResult({...data, job_id: tracked.id});
       if (current(view)) openResult(tracked.id, payload);
     } else if (['failed', 'cancelled'].includes(data.status)) {
       forget(tracked.id);
@@ -692,32 +693,53 @@ $('copyBtn').onclick = async () => {
   } catch { toast('Tidak bisa menyalin. Periksa izin peramban.'); }
 };
 
+// Build original downloads from the unedited payload, even when Render is asleep.
 $('downloadBtn').onclick = () => {
   const choices = [['txt', 'Transkrip (.txt)'], ['json', 'Data lengkap (.json)']];
   if (result.payload.srt) choices.splice(1, 0, ['srt', 'Subtitel (.srt)']);
   $('downloads').replaceChildren();
-  const view = generation;
   for (const [format, title] of choices) {
     const button = element('button', title);
-    button.onclick = async () => {
+    button.onclick = () => {
       $('sheet').close();
-      try {
-        const file = await request(route(result.id) + '/result?format=' + format, {blob: true});
-        if (!current(view)) return;
-        const link = element('a');
-        link.href = URL.createObjectURL(file);
-        link.download = result.payload.metadata.filename.replace(/\.[^.]+$/, '') +
-          (format === 'txt' ? '_verbatim' : '') + '.' + format;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-      } catch (error) { if (current(view)) notice(error.message); }
+      const {payload} = result;
+      const data = format === 'json' ? JSON.stringify(payload) : format === 'txt' ? payload.text : payload.srt;
+      const type = format === 'json' ? 'application/json' : 'text/plain;charset=utf-8';
+      const link = element('a');
+      link.href = URL.createObjectURL(new Blob([data], {type}));
+      link.download = payload.metadata.filename.replace(/\.[^.]+$/, '') +
+        (format === 'txt' ? '_verbatim.txt' : '.' + format);
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
     };
     $('downloads').append(button);
   }
   sheet('downloads', 'Unduh hasil asli');
 };
+
+// Share a single request when a history sync and a tap target the same job.
+const pendingResults = new Map();
+async function completedResult(item) {
+  const base = config.base;
+  const id = item.job_id;
+  const key = base + '/' + id;
+  const saved = await resultCache.get(base, id).catch(() => null);
+  if (saved) return saved;
+  if (base !== config.base || item.local) throw new Error('Salinan lokal tidak tersedia. Muat ulang riwayat.');
+  if (pendingResults.has(key)) return pendingResults.get(key);
+
+  const promise = request(route(id) + '/result').then(async payload => {
+    if (pendingResults.get(key) === promise) {
+      try { await resultCache.save(base, item, payload); }
+      catch { toast('Gagal menyimpan di perangkat. Unduh hasil agar aman.'); }
+    }
+    return payload;
+  }).finally(() => pendingResults.delete(key));
+  pendingResults.set(key, promise);
+  return promise;
+}
 
 const statuses = {completed: 'Selesai', processing: 'Proses', queued: 'Antrean', failed: 'Gagal', cancelled: 'Batal'};
 const dateFormat = new Intl.DateTimeFormat('id-ID', {day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'});
@@ -730,6 +752,7 @@ function historyRow(item, view) {
   const info = element('span', null, 'row');
   info.append(element('time', dateFormat.format(new Date(item.created_at))),
     element('span', statuses[item.status], 'state ' + item.status));
+  if (item.local) info.append(element('span', 'Lokal', 'local'));
   open.append(info);
   if (item.error) {
     const summary = String(item.error).replace(/https?:\/\/\S+|AIza[\w-]+|(?:authorization|bearer|x-api-key|api_key)\b.*/gi,
@@ -742,7 +765,7 @@ function historyRow(item, view) {
     } else if (item.status === 'completed') {
       open.disabled = true;
       try {
-        const payload = await request(route(id) + '/result');
+        const payload = await completedResult(item);
         if (current(view)) openResult(id, payload);
       } catch (error) { if (current(view)) notice(error.message); }
       finally { open.disabled = false; }
@@ -753,36 +776,80 @@ function historyRow(item, view) {
     const remove = element('button', null, 'remove');
     remove.setAttribute('aria-label', 'Hapus ' + item.filename);
     remove.append(icon('trash'));
-    remove.onclick = () => ask('Hapus dari riwayat?', item.filename + ' dan hasilnya akan dihapus dari server.', 'Hapus', async () => {
-      try {
-        await request(route(id), {method: 'DELETE'});
-        if (current(view)) {
-          forget(id);
-          storage.set(aliasKey(id), null);
-          historyScreen();
-        }
-      } catch (error) { if (current(view)) notice(error.message); }
-    });
+    remove.onclick = () => {
+      const base = config.base;
+      const target = item.local ? 'perangkat ini saja' : 'server dan perangkat ini';
+      ask('Hapus dari riwayat?', item.filename + ' akan dihapus dari ' + target + '.', 'Hapus', async () => {
+        try {
+          if (!item.local) {
+            try { await request(route(id), {method: 'DELETE'}); }
+            catch (error) { if (error.status !== 404) throw error; }
+          }
+          pendingResults.delete(base + '/' + id);
+          try { await resultCache.remove(base, id); }
+          catch {
+            if (item.local) throw new Error('Gagal menghapus salinan lokal.');
+            toast('Terhapus dari server. Periksa salinan di perangkat.');
+          }
+          if (current(view)) {
+            forget(id);
+            storage.set(aliasKey(id), null);
+            historyScreen();
+          }
+        } catch (error) { if (current(view)) notice(error.message); }
+      });
+    };
     row.append(remove);
   }
   return row;
 }
 
+function renderHistory(items, view, scroll) {
+  const rows = items.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  $('jobs').replaceChildren(...rows.map(item => historyRow(item, view)));
+  main.scrollTop = scroll;
+  if (!items.length) {
+    const button = element('button', 'Pilih audio', 'primary');
+    button.onclick = () => show('upload');
+    $('jobs').append(element('p', 'Belum ada rekaman.'), button);
+  }
+}
+
 async function historyScreen(scroll = 0) {
   const view = show('history');
+  const base = config.base;
   $('jobs').textContent = 'Memuat riwayat…';
+  const cached = await resultCache.list(base).catch(() => null);
+  const local = cached || [];
+  if (!current(view)) return;
+  const merged = new Map(local.map(row => [row.job_id, {...row, local: true}]));
+  if (local.length) renderHistory([...merged.values()], view, scroll);
+
   try {
-    const items = await request('/jobs?limit=20');
+    const remote = await request('/jobs?limit=20');
     if (!current(view)) return;
-    $('jobs').replaceChildren(...items.map(item => historyRow(item, view)));
-    main.scrollTop = scroll;
-    if (!items.length) {
-      const button = element('button', 'Pilih audio', 'primary');
-      button.onclick = () => show('upload');
-      $('jobs').append(element('p', 'Belum ada rekaman.'), button);
+    for (const row of remote) merged.set(row.job_id, row);
+    const items = [...merged.values()];
+    renderHistory(items, view, local.length ? main.scrollTop : scroll);
+
+    if (!cached) return;
+    // Collect missed completions one at a time while the history stays open.
+    const saved = new Set(local.map(row => row.job_id));
+    const latest = items.filter(row => row.status === 'completed').sort(resultCache.newest);
+    for (const item of latest.slice(0, resultCache.limit)) {
+      if (!current(view)) return;
+      if (!saved.has(item.job_id)) {
+        try { await completedResult(item); }
+        catch (error) { if (error.status !== 404) break; }
+      }
+    }
+    // Newer completions can evict local-only entries while this view is open.
+    if (local.length && latest.length > resultCache.limit && current(view)) {
+      const retained = new Set((await resultCache.list(base)).map(row => row.job_id));
+      if (current(view)) renderHistory(items.filter(row => !row.local || retained.has(row.job_id)), view, main.scrollTop);
     }
   } catch (error) {
-    if (current(view)) {
+    if (current(view) && !local.length) {
       $('jobs').replaceChildren();
       notice(error.message);
     }
