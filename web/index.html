@@ -36,8 +36,10 @@
 </svg>
 <header><div class="wrap row">
   <img src="./icon.svg" width="29" height="29" alt=""><strong>transkrip-id</strong>
-  <button id="settings" aria-label="Pengaturan"><span class="state" id="health">Cek koneksi</span><svg><use href="#gear"/></svg></button>
-</div></header>
+  <button id="settings" aria-label="Pengaturan"><span class="state" id="health" role="status">Cek koneksi</span><svg><use href="#gear"/></svg></button>
+</div>
+  <p class="wrap busy" id="wake" hidden>Membangunkan server (~1 menit) · <span id="wakeTime"></span></p>
+</header>
 <main class="wrap">
   <div id="notice" role="alert" hidden></div>
   <section id="upload">
@@ -120,7 +122,7 @@
       <label><input type="radio" name="theme" value="dark" checked>Gelap</label>
       <label><input type="radio" name="theme" value="light">Terang</label>
     </fieldset>
-    <label>Alamat API<input id="base" type="url" required inputmode="url" autocomplete="off" autocapitalize="none"></label>
+    <label>Alamat API<input id="base" type="url" placeholder="https://…" inputmode="url" autocomplete="off" autocapitalize="none"></label>
     <label>Kunci API lokal (X-API-Key)<input type="password" id="key" autocomplete="off" placeholder="Opsional"></label>
     <small>Gunakan token server transkrip-id. Jangan masukkan kunci Gemini. Pengaturan disimpan di perangkat ini.</small>
     <button class="primary">Simpan &amp; cek koneksi</button>

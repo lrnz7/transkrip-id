@@ -6,6 +6,24 @@ repositori belum memiliki tag rilis. Tanggal mengikuti tanggal penulis di Git.
 
 ## [Belum dirilis]
 
+## [v4.0.0] - 2026-12-20
+
+### Ditambahkan
+
+- Dockerfile Python 3.12 dengan FFmpeg dan FFprobe, pengguna non-root, serta
+  Blueprint Render Free. Kontainer memakai satu proses Uvicorn, satu pekerja
+  transkripsi, dan direktori data sementara yang bisa diatur lewat `DATA_DIR`.
+- GitHub Actions menerbitkan isi `web/` ke GitHub Pages saat ada push ke
+  `main`. README menjelaskan konfigurasi kedua layanan dan batas paket gratis.
+- Indikator **Bangun...** dan penghitung waktu selama menunggu server.
+  Aplikasi mencoba ulang pemeriksaan koneksi hingga 90 detik.
+
+### Diubah
+
+- Jalur aset dan ikon PWA relatif terhadap folder aplikasi. Cache service
+  worker diperbarui ke `v4.0.0`. Situs publik menunggu alamat API dari
+  pengaturan dan tidak mengirim pemeriksaan berkala saat menganggur.
+
 ## [v3.1.0] - 2026-12-20
 
 ### Ditambahkan
@@ -78,7 +96,8 @@ repositori belum memiliki tag rilis. Tanggal mengikuti tanggal penulis di Git.
   menambahkan dukungan `.aac` dengan tipe media `audio/aac`.
 
 [Belum dirilis]: https://github.com/lrnz7/transkrip-id/commits/main/
-[v3.1.0]: https://github.com/lrnz7/transkrip-id/compare/c7725f3...main
+[v4.0.0]: https://github.com/lrnz7/transkrip-id/compare/4148a5b...main
+[v3.1.0]: https://github.com/lrnz7/transkrip-id/compare/c7725f3...4148a5b
 [v3.0.0]: https://github.com/lrnz7/transkrip-id/compare/3334aba...c7725f3
 [v2.1.0]: https://github.com/lrnz7/transkrip-id/compare/7c80a44...3334aba
 [v2.0.0]: https://github.com/lrnz7/transkrip-id/compare/4a26231...7c80a44

@@ -16,11 +16,16 @@ assert.equal(new Set(ids).size, ids.length, 'ID HTML ganda');
 for (const [, id] of html.matchAll(/(?:href="#|for=")([^"]+)"/g)) {
   assert(ids.includes(id), 'Target HTML hilang: ' + id);
 }
-for (const [, file] of html.matchAll(/(?:href|src)="\.\/([^"]+)"/g)) {
+for (const [, file] of html.matchAll(/(?:href|src)="(?!#)([^"]+)"/g)) {
+  assert(file.startsWith('./'), file);
   assert(readFileSync(new URL(file, root)).length, file);
 }
 const manifest = JSON.parse(read('manifest.json'));
-assert.equal(manifest.start_url, './');
+for (const key of ['id', 'start_url', 'scope']) assert.equal(manifest[key], './');
+for (const { src } of manifest.icons) {
+  assert(src.startsWith('./'), src);
+  assert(readFileSync(new URL(src, root)).length, src);
+}
 assert.equal(manifest.display, 'standalone');
 for (const size of [180, 192, 512]) {
   const file = 'icon-' + size + '.png';
@@ -28,6 +33,6 @@ for (const size of [180, 192, 512]) {
   assert.equal(data.toString('ascii', 1, 4), 'PNG');
   assert.equal(data.readUInt32BE(16), size);
   assert.equal(data.readUInt32BE(20), size);
-  if (size !== 180) assert(manifest.icons.some(icon => icon.src === file && icon.sizes === size + 'x' + size));
+  if (size !== 180) assert(manifest.icons.some(icon => icon.src === './' + file && icon.sizes === size + 'x' + size));
 }
 console.log('OK: JavaScript, HTML, manifest.json, ikon PWA');

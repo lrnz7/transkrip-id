@@ -88,6 +88,8 @@ header .row { min-height: 64px; gap: 10px; }
 header strong { font-size: 1.15rem; letter-spacing: -.045em; }
 #settings { margin-left: auto; font-size: .81rem; color: var(--muted); font-weight: 500; gap: 14px; }
 #settings svg { color: var(--ink); width: 21px; }
+#wake { padding-bottom: 10px; font-size: .83rem; text-align: center; }
+#wakeTime { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .state { display: inline-flex; align-items: center; gap: 7px; }
 .state::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
 .ok, .completed { color: var(--mint); }

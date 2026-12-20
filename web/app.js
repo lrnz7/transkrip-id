@@ -16,7 +16,8 @@ const storage = {
 };
 const localHost = location.hostname === 'localhost' ||
   /^(?:127\.\d+|10\.\d+|192\.168|172\.(?:1[6-9]|2\d|3[01]))\.\d+\.\d+$/.test(location.hostname);
-const defaultBase = localHost ? location.protocol + '//' + location.hostname + ':8000' : 'http://127.0.0.1:8000';
+const defaultBase = localHost ? location.protocol + '//' + location.hostname + ':8000'
+  : location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
 let config = storage.get('connection') || { base: defaultBase, key: '' };
 let screen, generation = 0, submitting = false, polling = false;
 let tracked, job, result, mode, aliases, copiedText, retryUntil, stale, cancelling;
@@ -123,17 +124,28 @@ function ask(title, question, action, yes) {
   sheet('confirm', title);
 }
 
+let checking, lastContact = 0, wakeTimedOut = false;
 function connection(text, style) {
+  if (style === 'ok') {
+    lastContact = Date.now();
+    wakeTimedOut = false;
+  }
   $('health').textContent = text;
   $('health').className = 'state ' + style;
 }
 
-async function request(path, { method = 'GET', body, blob = false } = {}) {
+async function request(path, { method = 'GET', body, blob = false, controller = new AbortController() } = {}) {
   const server = config;
-  const controller = new AbortController();
-  const timeout = body ? null : setTimeout(() => controller.abort(), blob ? 120000 : 15000);
+  if (!server.base) throw new Error('Isi alamat API di pengaturan.');
+  const probe = path === '/health';
+  // A tab left open through Render's idle window may need a fresh check.
+  if (!probe && lastContact && Date.now() - lastContact >= 15 * 60 * 1000) checkConnection();
+  if (!probe && checking && !(await checking.ready)) {
+    throw new Error('Server belum terhubung. Periksa alamat API dan jaringan.');
+  }
+  const timeout = body ? null : setTimeout(() => controller.abort(), probe ? 6000 : blob ? 120000 : 15000);
   const headers = {};
-  if (server.key && path !== '/health') headers['X-API-Key'] = server.key;
+  if (server.key && !probe) headers['X-API-Key'] = server.key;
   try {
     const response = await fetch(server.base + path, {
       method, body, headers, signal: controller.signal, redirect: 'error', cache: 'no-store', credentials: 'omit'
@@ -150,10 +162,10 @@ async function request(path, { method = 'GET', body, blob = false } = {}) {
       throw error;
     }
     const value = response.status === 204 ? null : await (blob ? response.blob() : response.json());
-    if (server === config && path !== '/health') connection('OK', 'ok');
+    if (server === config && !probe && !checking) connection('OK', 'ok');
     return value;
   } catch (error) {
-    if (server === config) {
+    if (server === config && !probe && !checking) {
       if ([401, 403].includes(error.status)) connection('Kunci salah', 'failed');
       else if (!error.status || error.status >= 500) connection('Luring', 'failed');
     }
@@ -162,20 +174,65 @@ async function request(path, { method = 'GET', body, blob = false } = {}) {
   } finally { clearTimeout(timeout); }
 }
 
-// /health is public. Verify access separately before showing a healthy connection.
-let checking;
-async function checkConnection() {
-  const server = config;
-  if (checking === server) return;
-  checking = server;
-  try {
-    const health = await request('/health');
-    if (server !== config) return;
-    if (health.status !== 'ok') return connection('Luring', 'failed');
-    await request('/jobs?limit=1');
-  } catch (error) {
-    if (server === config && ![401, 403].includes(error.status)) connection('Luring', 'failed');
-  } finally { if (checking === server) checking = null; }
+// Share one bounded wake-up across initial load, resumed jobs and manual refreshes.
+// Job requests wait for health, so a cold start cannot replay a POST.
+function checkConnection() {
+  if (checking) return;
+  wakeTimedOut = false;
+  if (!config.base) return connection('Atur API', 'busy');
+
+  const started = Date.now();
+  const check = {};
+  checking = check;
+  check.ready = new Promise(resolve => { check.resolve = resolve; });
+
+  function tickWake() {
+    $('wakeTime').textContent = Math.floor((Date.now() - started) / 1000) + ' dtk';
+  }
+  function showWake() {
+    if (check.clock) return;
+    connection('Bangun...', 'busy');
+    tickWake();
+    $('wake').hidden = false;
+    check.clock = setInterval(tickWake, 1000);
+  }
+  function finish(ready) {
+    clearTimeout(check.delay);
+    clearTimeout(check.deadline);
+    clearTimeout(check.retry);
+    clearInterval(check.clock);
+    check.controller.abort();
+    $('wake').hidden = true;
+    checking = null;
+    check.resolve(ready);
+  }
+  async function probe() {
+    check.controller = new AbortController();
+    try {
+      const health = await request('/health', { controller: check.controller });
+      if (checking !== check) return;
+      if (health?.status === 'ok') {
+        finish(true);
+        connection('OK', 'ok');
+        // Health is public. A protected request still needs to surface bad credentials.
+        request('/jobs?limit=1').catch(() => {});
+        return;
+      }
+    } catch {
+      if (checking !== check) return;
+    }
+    showWake();
+    check.retry = setTimeout(probe, 3000);
+  }
+
+  check.cancel = () => finish(false);
+  check.delay = setTimeout(showWake, 2500);
+  check.deadline = setTimeout(() => {
+    wakeTimedOut = true;
+    finish(false);
+    connection('Luring', 'failed');
+  }, 90000);
+  probe();
 }
 
 $('settings').onclick = () => {
@@ -196,19 +253,24 @@ $('connection').onsubmit = event => {
   }
   const previousServer = config;
   try {
-    const url = new URL($('base').value);
-    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error();
-    config = { base: url.href.replace(/\/+$/, ''), key: $('key').value.trim() };
+    const url = $('base').value ? new URL($('base').value) : null;
+    if (!url) config = { base: '', key: '' };
+    else {
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error();
+      config = { base: url.href.replace(/\/+$/, ''), key: $('key').value.trim() };
+    }
   } catch {
     $('sheetError').textContent = 'Gunakan alamat HTTP atau HTTPS tanpa sandi atau parameter.';
     $('sheetError').hidden = false;
     return;
   }
+  checking?.cancel();
   storage.set('connection', config);
   $('key').value = '';
   connection('Memeriksa', 'busy');
   checkConnection();
-  if (previousServer.base === config.base && previousServer.key === config.key) $('sheet').close();
+  if (!config.base) show('upload');
+  else if (previousServer.base === config.base && previousServer.key === config.key) $('sheet').close();
   else if (screen === 'history') historyScreen();
   else resume();
 };
@@ -242,6 +304,8 @@ $('uploadForm').onsubmit = async event => {
   event.preventDefault();
   const file = selectedFile();
   if (submitting || !file) return;
+  if (!config.base) return $('settings').click();
+  if (wakeTimedOut) checkConnection();
   const body = new FormData();
   body.append('file', file);
   for (const key of ['diarize', 'timestamps', 'background']) body.append(key, $(key).checked);
@@ -318,6 +382,7 @@ function drawProgress() {
 function track(task) {
   show('tracking');
   tracked = task;
+  if (wakeTimedOut) checkConnection();
   if (tracked.diarize) storage.set('diarize:' + config.base + '/' + task.id, true);
   else tracked.diarize = storage.get('diarize:' + config.base + '/' + task.id);
   job = null;
@@ -337,7 +402,7 @@ function forget(id) {
 }
 
 async function poll() {
-  if (screen !== 'tracking' || polling || document.hidden) return;
+  if (screen !== 'tracking' || polling || document.hidden || wakeTimedOut) return;
   polling = true;
   const view = generation;
   try {
@@ -743,7 +808,7 @@ document.addEventListener('visibilitychange', reconnect);
 window.addEventListener('online', reconnect);
 window.addEventListener('offline', () => {
   stale = true;
-  connection('Luring', 'failed');
+  checkConnection();
   if (screen === 'tracking') {
     if ($('retryTime')) $('retryTime').textContent = 'Hitung mundur dijeda.';
     $('trackStatus').textContent = 'Status terakhir. Koneksi terputus.';
@@ -751,7 +816,10 @@ window.addEventListener('offline', () => {
 });
 setInterval(tick, 1000);
 setInterval(poll, 3000);
-setInterval(() => { if (!document.hidden) checkConnection(); }, 30000);
+// Avoid keeping an idle cloud instance awake. Recheck on return or a settings change.
+setInterval(() => {
+  if (!document.hidden && localHost && config.base === defaultBase && $('health').classList.contains('ok')) checkConnection();
+}, 30000);
 checkConnection();
 resume();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

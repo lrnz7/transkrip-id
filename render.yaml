@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: transkrip-id
+    env: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATA_DIR
+        value: /tmp/transkrip-id
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: API_AUTH_TOKEN
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

@@ -1,4 +1,4 @@
-# transkrip-id v3.1.0 — Transkripsi rekaman bahasa Indonesia
+# transkrip-id v4.0.0 — Transkripsi rekaman bahasa Indonesia
 
 Gunakan Python 3.11 atau lebih baru. Jalankan perintah berikut dari folder
 utama repositori, tempat `transcribe.py` berada. SDK yang digunakan adalah
@@ -290,6 +290,49 @@ Contoh layar 390 × 844 dengan data simulasi tersedia untuk
 [pencarian](docs/screenshots/dialog-search-dark.png), [dialog terang](docs/screenshots/dialog-light.png),
 [SRT](docs/screenshots/srt.png), dan
 [riwayat](docs/screenshots/history.png).
+
+## Deploy Gratis (PC Mati Tetap Jalan)
+
+GitHub Pages menyajikan aplikasi web. Render menjalankan API dan FFmpeg.
+Sesudah keduanya aktif, cukup gunakan peramban di ponsel. Cara menjalankan
+CLI dan server lokal di Windows tetap sama.
+
+1. **GitHub Pages.** Di repositori, buka **Settings → Pages → Source** dan pilih
+   **GitHub Actions**. Setiap push ke `main` menerbitkan hanya isi `web/`.
+   Jika Pages baru diaktifkan setelah push, buka **Actions → Deploy PWA to
+   GitHub Pages → Run workflow** dan pilih `main`.
+2. **Render.** Pilih **New → Blueprint**, hubungkan repositori ini, lalu
+   terapkan `render.yaml`. Untuk pengaturan manual, pilih **New → Web Service
+   → Docker**, paket **Free**, direktori utama repositori, dan jalur pemeriksaan
+   `/health`. Isi ketiga variabel berikut di Render sebelum deploy.
+
+   | Variabel | Nilai |
+   |---|---|
+   | `GEMINI_API_KEY` | Kunci Gemini milik Anda. Simpan hanya di server. |
+   | `API_AUTH_TOKEN` | Token acak pribadi, misalnya hasil `python -c "import secrets; print(secrets.token_urlsafe(32))"`. |
+   | `CORS_ORIGINS` | `https://lrnz7.github.io` tanpa jalur proyek atau garis miring akhir. |
+
+3. **Hubungkan aplikasi.** Buka URL HTTPS dari Render dengan tambahan `/health`.
+   Pastikan responsnya `{"status":"ok"}`. Buka
+   [transkrip-id](https://lrnz7.github.io/transkrip-id/) → **Pengaturan**.
+   Masukkan URL HTTPS Render tanpa `/health` dan nilai `API_AUTH_TOKEN`
+   sebagai kunci API. Ketuk **Simpan & cek koneksi**. Jangan masukkan kunci
+   Gemini. Token tersimpan di peramban dan memberi akses ke seluruh riwayat.
+
+**Batas paket gratis**
+
+- Setelah 15 menit tanpa aktivitas, Render bisa tidur. Saat aplikasi dibuka,
+  **Bangun...** menampilkan waktu tunggu, biasanya sekitar satu menit.
+  Setelah 90 detik, **Luring** berarti pemeriksaan berhenti. Periksa pengaturan
+  dan ketuk **Simpan & cek koneksi** untuk mencoba lagi.
+- SQLite dan unggahan di `DATA_DIR=/tmp/transkrip-id` bersifat sementara.
+  Riwayat bisa hilang saat layanan tidur, dimulai ulang, atau di-deploy ulang.
+  **Selalu Salin atau Unduh hasil segera setelah selesai.**
+- RAM hanya 512 MB. Kontainer menjalankan satu proses Uvicorn dan memproses
+  satu transkripsi sekaligus. Mulai dengan rekaman pendek. Batas unggahan
+  aplikasi 2 GB tidak menjamin berkas sebesar itu bisa diproses di Render.
+- Kuota dan biaya Gemini berlaku terpisah. Periksa akses model, tarif, dan
+  kuota akun sebelum mengunggah rekaman.
 
 ## Uji luring
 
