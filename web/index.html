@@ -25,6 +25,7 @@
   <symbol id="wave" viewBox="0 0 24 24"><path d="M2 10v4m5-9v14M12 2v20m5-15v10m5-7v4"/></symbol>
   <symbol id="clock" viewBox="0 0 24 24"><path d="M3 4v5h5m-5 0a9.5 9.5 0 1 1 .5 8M12 7v5l3 2"/></symbol>
   <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
   <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2"/></symbol>
   <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v3q0 2 2 2h14q2 0 2-2v-3"/></symbol>
@@ -35,18 +36,18 @@
 </svg>
 <header><div class="wrap row">
   <img src="./icon.svg" width="29" height="29" alt=""><strong>transkrip-id</strong>
-  <button id="settings" aria-label="Pengaturan koneksi"><span class="state" id="health">Cek koneksi</span><svg><use href="#gear"/></svg></button>
+  <button id="settings" aria-label="Pengaturan"><span class="state" id="health">Cek koneksi</span><svg><use href="#gear"/></svg></button>
 </div></header>
 <main class="wrap">
   <div id="notice" role="alert" hidden></div>
   <section id="upload">
     <h1>Transkrip baru</h1>
     <form id="uploadForm">
-      <input class="sr" type="file" id="file" accept=".aac,.m4a,.ogg,.opus,.mp3,.wav,.flac,.webm,.aiff,.mpeg" aria-label="Pilih file audio">
+      <input class="sr" type="file" id="file" accept=".aac,.m4a,.mp4,.ogg,.opus,.mp3,.wav,.flac,.webm,.aiff,.mpeg" aria-label="Pilih file audio">
       <label for="file" class="picker">
         <svg><use href="#audio"/></svg>
         <b id="filename">Pilih file audio</b>
-        <span id="filesize">AAC, M4A, MP3, dan lainnya · Maks. 2 GB</span>
+        <span id="filesize">MP4, M4A, AAC, MP3, dan lainnya · Maks. 2 GB</span>
       </label>
       <h2>Pengaturan transkrip</h2>
       <label class="option"><svg><use href="#people"/></svg><span>Pisahkan pembicara</span><input id="diarize" type="checkbox" role="switch"></label>
@@ -69,9 +70,24 @@
     <p class="hint" id="safe"><svg><use href="#info"/></svg><span>Aman ditinggal — cek lagi nanti di Riwayat.<br>Biarkan komputer server menyala.</span></p>
   </section>
   <section id="result" hidden>
-    <div class="heading"><h1>Hasil transkrip</h1><button class="new" aria-label="Transkrip baru"><svg><use href="#plus"/></svg></button></div>
-    <div class="fileline"><svg><use href="#audio"/></svg><b id="resultName"></b></div>
-    <div id="tabs" class="row" role="group" aria-label="Tampilan hasil"></div>
+    <div id="resultTools">
+      <div class="heading">
+        <h1>Hasil transkrip</h1>
+        <button id="searchToggle" aria-label="Cari di transkrip" aria-controls="searchBox" aria-expanded="false"><svg><use href="#search"/></svg></button>
+        <button id="closeResult" aria-label="Tutup hasil"><svg><use href="#close"/></svg></button>
+      </div>
+      <div class="fileline"><svg><use href="#audio"/></svg><b id="resultName"></b></div>
+      <div id="tabs" class="row" role="group" aria-label="Tampilan hasil"></div>
+      <div id="searchBox" role="search" hidden>
+        <div class="query">
+          <input id="query" type="search" aria-label="Kata yang dicari" placeholder="Cari kata" autocomplete="off" enterkeyhint="search">
+          <output id="count" for="query" aria-live="polite"></output>
+          <button id="clearQuery" aria-label="Hapus pencarian"><svg><use href="#close"/></svg></button>
+        </div>
+        <button id="previous" aria-label="Hasil sebelumnya"><svg><use href="#arrow"/></svg></button>
+        <button id="next" aria-label="Hasil berikutnya"><svg><use href="#arrow"/></svg></button>
+      </div>
+    </div>
     <article id="content"></article>
   </section>
   <section id="history" hidden>
@@ -99,6 +115,11 @@
 <dialog id="sheet" aria-labelledby="sheetTitle">
   <div class="heading"><h2 id="sheetTitle"></h2><button id="dismiss" aria-label="Tutup"><svg><use href="#close"/></svg></button></div>
   <form id="connection" hidden>
+    <fieldset id="themes">
+      <legend>Tema</legend>
+      <label><input type="radio" name="theme" value="dark" checked>Gelap</label>
+      <label><input type="radio" name="theme" value="light">Terang</label>
+    </fieldset>
     <label>Alamat API<input id="base" type="url" required inputmode="url" autocomplete="off" autocapitalize="none"></label>
     <label>Kunci API lokal (X-API-Key)<input type="password" id="key" autocomplete="off" placeholder="Opsional"></label>
     <small>Gunakan token server transkrip-id. Jangan masukkan kunci Gemini. Pengaturan disimpan di perangkat ini.</small>

@@ -23,6 +23,7 @@ MODEL = "gemini-transcribe-1"
 RETRY_DELAYS = (5, 15, 30)
 MIME_TYPES = {
     ".m4a": "audio/m4a",
+    ".mp4": "audio/mp4",
     ".aac": "audio/aac",
     ".ogg": "audio/ogg",
     ".opus": "audio/opus",

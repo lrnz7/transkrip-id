@@ -175,6 +175,18 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(self.engine.call_count, 1)
             self.assertEqual(list((self.root / "uploads").iterdir()), [])
 
+    def test_mp4_voice_memo_upload(self):
+        def transcribe(path, **kwargs):
+            return dict(result(), text=core.validate_audio(path))
+
+        self.engine.side_effect = transcribe
+        with self.client() as c:
+            job_id = self.submit(c, "Memo Suara.MP4")
+            job = self.poll(c, job_id, "completed")
+            self.assertEqual(job["filename"], "Memo Suara.MP4")
+            self.assertEqual(c.get(f"/jobs/{job_id}/result").json()["text"], "audio/mp4")
+            self.assertFalse(self.engine.call_args.args[0].exists())
+
     def test_invalid_uploads(self):
         with self.client() as c, patch.object(core, "MAX_BYTES", 4):
             for name, body, status in [("a.exe", b"abc", 400), ("a.aac", b"", 400),

@@ -4,6 +4,7 @@ __pycache__/
 *.txt
 !requirements.txt
 *.[mM]4[aA]
+*.[mM][pP]4
 *.[oO][gG][gG]
 *.[oO][pP][uU][sS]
 *.[mM][pP]3

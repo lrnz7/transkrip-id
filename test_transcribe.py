@@ -182,16 +182,27 @@ class TranscribeTests(unittest.TestCase):
         self.assertEqual(self.invoke(), 1)
         self.assertFalse(self.requests)
 
+    def test_mp4_voice_memo_mime(self):
+        self.audio = self.audio.rename(self.audio.with_suffix(".MP4"))
+        self.assertEqual(core.validate_audio(self.audio), "audio/mp4")
+        self.upload = dict(FILE, mimeType="audio/mp4")
+        self.responses = [interaction(), {}]
+        self.assertEqual(self.invoke(), 0, self.stderr.getvalue())
+        self.assertEqual(json.loads(self.requests[0].content)["file"]["mime_type"], "audio/mp4")
+        content = json.loads(self.requests[2].content)["input"][0]["content"]
+        self.assertEqual(content[0]["mime_type"], "audio/mp4")
+        self.assert_deleted()
+
     def test_extensions_and_size(self):
         file = Mock()
         file.stat.return_value.st_size = 2_000_000_000
-        for ext in "m4a aac ogg opus mp3 wav flac webm aiff mpeg".split():
+        for ext in "m4a mp4 aac ogg opus mp3 wav flac webm aiff mpeg".split():
             file.suffix = "." + ext.upper()
             self.assertEqual(core.validate_audio(file), "audio/" + ext)
         file.stat.return_value.st_size += 1
         with self.assertRaisesRegex(core.TranscriptionError, "2 GB"):
             core.validate_audio(file)
-        file.suffix = ".mp4"
+        file.suffix = ".mov"
         with self.assertRaisesRegex(core.TranscriptionError, "Format"):
             core.validate_audio(file)
 

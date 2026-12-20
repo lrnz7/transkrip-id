@@ -1,4 +1,4 @@
-# transkrip-id · Fase 3
+# transkrip-id · Fase 3.1
 
 Pengguna perlu tahu rekaman mana yang diproses, kapan boleh menutup layar,
 dan cara membaca atau menyimpan hasilnya. Gunakan bahasa Indonesia sehari-hari.
@@ -14,6 +14,11 @@ Setiap elemen harus membantu salah satu tugas itu.
   Gunakan teks gelap di atas mint. Amber `#FFC266` berarti sibuk atau mencoba
   ulang. Merah `#FF8585` menandai kegagalan atau pembatalan. Sertakan label
   pada setiap status. Kontras minimum teks 4,5:1 dan indikator fokus 3:1.
+- Tema terang memakai latar `#F2F4F3`, permukaan putih, teks `#111816` dan
+  `#4D5D5A`, serta aksen `#005648`. Letakkan pilihan tema di pengaturan saja.
+- Batasi efek kaca pada bilah atas saat digulir, bilah aksi hasil, navigasi
+  bawah, dan panel dialog. Gunakan satu garis tipis tanpa bayangan bertumpuk.
+  Biarkan formulir, riwayat, dan transkrip tetap solid.
 - Font sistem 16 px, tinggi baris sekitar 1,6, rata kiri. Gunakan angka
   berlebar tetap untuk waktu dan huruf monospace untuk SRT.
 
@@ -22,7 +27,8 @@ Setiap elemen harus membantu salah satu tugas itu.
 Rancang pada 390 × 844 px. Gunakan satu kolom dengan tepi 16–28 px. Di desktop,
 batasi lebar kolom hingga 680 px dan letakkan di tengah. Pertahankan tombol
 utama dekat ibu jari di atas navigasi **Transkrip** dan **Riwayat**. Sediakan
-area sentuh minimal 48 × 48 px, jarak antaraksi 8 px, dan ruang aman perangkat.
+area sentuh 48 × 48 px (minimal 44 × 44 px di layar sempit), jarak antaraksi
+8 px, dan ruang aman perangkat.
 
 Tampilkan status koneksi di samping ikon pengaturan. **OK** berarti server
 merespons dan daftar tugas bisa diakses. Bedakan **Luring** dan **Kunci salah**.
@@ -53,6 +59,10 @@ Buka **Dialog** jika ada pembicara, selain itu **Teks**. Tampilkan **SRT**
 hanya bila tersedia. Tampilkan waktu bicara hanya jika ada data kata. Ketuk
 label pembicara untuk mengganti nama lokal dalam bagian yang sama. Pertahankan
 baris kosong SRT. **Salin** mengikuti tampilan dan **Unduh** mengambil hasil asli.
+
+Tempatkan kaca pembesar di kiri **×**. Buka pencarian di bawah pemilih tab
+hanya saat diminta. Bedakan kecocokan aktif dengan warna dan garis bawah.
+Pastikan kecocokan terlihat di antara kontrol pencarian dan bilah aksi.
 
 ### 4. Riwayat
 

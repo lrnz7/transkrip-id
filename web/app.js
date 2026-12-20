@@ -56,7 +56,37 @@ function toast(text) {
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 2000);
 }
 
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').content = theme === 'light' ? '#F2F4F3' : '#101416';
+  $('connection').elements.theme.value = theme;
+}
+setTheme(storage.get('theme') === 'light' ? 'light' : 'dark');
+$('themes').onchange = event => {
+  setTheme(event.target.value);
+  storage.set('theme', event.target.value);
+};
+
+// Reserve the measured chrome height as content flows behind the translucent bars.
+const chromeSize = new ResizeObserver(entries => {
+  for (const {target} of entries) {
+    const key = target.id || target.localName;
+    document.body.style.setProperty('--' + key, target.offsetHeight + 'px');
+  }
+});
+chromeSize.observe(document.querySelector('header'));
+chromeSize.observe(document.querySelector('footer'));
+chromeSize.observe($('resultTools'));
+main.addEventListener('scroll', () => {
+  document.querySelector('header').classList.toggle('scrolled', main.scrollTop > 0);
+});
+
 function show(name) {
+  if (screen === 'result') {
+    toggleSearch(false);
+    $('content').replaceChildren();
+    result = aliases = copiedText = null;
+  }
   generation++;
   screen = name;
   polling = false;
@@ -68,6 +98,7 @@ function show(name) {
   $('actions').hidden = name === 'history';
   $('startBar').hidden = name !== 'upload';
   $('resultBar').hidden = name !== 'result';
+  $('actions').classList.toggle('resultActions', name === 'result');
   $('cancel').hidden = name !== 'tracking';
   main.scrollTop = 0;
   return generation;
@@ -150,7 +181,7 @@ async function checkConnection() {
 $('settings').onclick = () => {
   $('base').value = config.base;
   $('key').value = config.key;
-  sheet('connection', 'Pengaturan koneksi');
+  sheet('connection', 'Pengaturan');
 };
 // Never forward a saved token to a newly entered server.
 $('base').oninput = () => {
@@ -163,6 +194,7 @@ $('connection').onsubmit = event => {
     $('sheetError').hidden = false;
     return;
   }
+  const previousServer = config;
   try {
     const url = new URL($('base').value);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error();
@@ -176,7 +208,8 @@ $('connection').onsubmit = event => {
   $('key').value = '';
   connection('Memeriksa', 'busy');
   checkConnection();
-  if (screen === 'history') historyScreen();
+  if (previousServer.base === config.base && previousServer.key === config.key) $('sheet').close();
+  else if (screen === 'history') historyScreen();
   else resume();
 };
 
@@ -192,7 +225,7 @@ $('file').onchange = () => {
   $('filename').textContent = file ? file.name : 'Pilih file audio';
   $('filesize').textContent = file
     ? size.toLocaleString('id-ID', {maximumFractionDigits: 2}) + [' bita', ' KB', ' MB', ' GB'][unit] + ' · Ganti file'
-    : 'AAC, M4A, MP3, dan lainnya · Maks. 2 GB';
+    : 'MP4, M4A, AAC, MP3, dan lainnya · Maks. 2 GB';
   $('start').disabled = !file;
   notice(!file && $('file').files.length ? 'Pilih file audio yang didukung, tidak kosong, dan maksimal 2 GB.' : '');
 };
@@ -375,7 +408,12 @@ function prepareTurns(payload) {
 }
 
 function openResult(id, payload) {
+  const historyScroll = screen === 'history' ? main.scrollTop : tracked?.historyScroll;
   show('result');
+  $('closeResult').onclick = () => {
+    if (historyScroll != null) historyScreen(historyScroll);
+    else show('upload');
+  };
   forget(id);
   result = { id, payload, ...prepareTurns(payload) };
   aliases = storage.get(aliasKey(id)) || {};
@@ -405,7 +443,7 @@ function rename(turn) {
     $('sheet').close();
     const position = main.scrollTop;
     renderTab(mode);
-    main.scrollTop = position;
+    if (!matches.length) main.scrollTop = position;
   };
   sheet('rename', 'Ubah nama SPK ' + result.names.get(turn.key));
   $('alias').focus();
@@ -433,7 +471,99 @@ function localLabels(text) {
   });
 }
 
+// Search operates only on the rendered tab. The copy buffer and downloads stay independent.
+let searchTimer, matches = [], matchIndex = -1;
+const query = $('query');
+
+function resetMarks() {
+  clearTimeout(searchTimer);
+  searchTimer = null;
+  const parents = new Set(matches.map(mark => mark.parentNode));
+  for (const node of parents) node.textContent = node.textContent;
+  matches = [];
+  matchIndex = -1;
+}
+
+function jumpToMatch(delta) {
+  const total = matches.length;
+  $('previous').disabled = $('next').disabled = !total;
+  if (!total) {
+    $('count').textContent = query.value ? '0/0' : '';
+    return;
+  }
+  matches[matchIndex]?.removeAttribute('aria-current');
+  matchIndex = (matchIndex + delta + total) % total;
+  const active = matches[matchIndex];
+  active.setAttribute('aria-current', 'true');
+  $('count').textContent = (matchIndex + 1) + '/' + total;
+
+  // Keep the match between the pinned controls and the download bar.
+  const bottom = main.clientHeight - document.querySelector('footer').offsetHeight - 8;
+  const top = Math.min($('resultTools').getBoundingClientRect().bottom + 8, bottom - 100);
+  const rect = active.getBoundingClientRect();
+  if (rect.top < top || rect.bottom > bottom) {
+    main.scrollTop += rect.top - top - Math.max(0, (bottom - top - rect.height) / 2);
+  }
+}
+
+function searchTab() {
+  resetMarks();
+  $('clearQuery').hidden = !query.value;
+  if (query.value) {
+    const pattern = new RegExp(query.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
+    const targets = mode === 'Dialog'
+      ? $('content').querySelectorAll('.turn p, .speaker bdi') : [$('content')];
+    for (const node of targets) {
+      const text = node.textContent;
+      let end = 0;
+      const fragment = document.createDocumentFragment();
+      for (const hit of text.matchAll(pattern)) {
+        const mark = element('mark', hit[0]);
+        fragment.append(text.slice(end, hit.index), mark);
+        matches.push(mark);
+        end = hit.index + hit[0].length;
+      }
+      if (end) node.replaceChildren(fragment, text.slice(end));
+    }
+  }
+  jumpToMatch(1);
+}
+
+function toggleSearch(open) {
+  $('searchToggle').setAttribute('aria-expanded', String(open));
+  $('searchBox').hidden = !open;
+  query.value = '';
+  searchTab();
+  if (open) query.focus({preventScroll: true});
+}
+
+$('searchToggle').onclick = () => toggleSearch($('searchBox').hidden);
+$('clearQuery').onclick = () => {
+  query.value = '';
+  searchTab();
+  query.focus({preventScroll: true});
+};
+$('previous').onclick = () => jumpToMatch(-1);
+$('next').onclick = () => jumpToMatch(1);
+query.oninput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(searchTab, 120);
+};
+query.onkeydown = event => {
+  if (event.isComposing) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    toggleSearch(false);
+    $('searchToggle').focus();
+  } else if (event.key === 'Enter') {
+    event.preventDefault();
+    if (searchTimer) searchTab();
+    else jumpToMatch(event.shiftKey ? -1 : 1);
+  }
+};
+
 function renderTab(tab) {
+  resetMarks();
   mode = tab;
   for (const button of $('tabs').children) button.setAttribute('aria-pressed', button.textContent === tab);
   const content = $('content');
@@ -443,6 +573,7 @@ function renderTab(tab) {
   if (tab !== 'Dialog') {
     copiedText = tab === 'SRT' ? localSubtitles(payload) : localLabels(payload.text);
     content.textContent = copiedText;
+    searchTab();
     return;
   }
   const lines = [];
@@ -463,8 +594,8 @@ function renderTab(tab) {
     const head = element('div', null, 'row');
     const speaker = element('button', null, 'speaker' + (names.get(turn.key) % 2 ? '' : ' alt'));
     const name = displayName(turn.key);
-    const label = element('span', name);
-    label.append(icon('edit'));
+    const label = element('span');
+    label.append(element('bdi', name), icon('edit'));
     speaker.setAttribute('aria-label', 'Ubah nama ' + name);
     speaker.onclick = () => rename(turn);
     speaker.append(label);
@@ -477,6 +608,7 @@ function renderTab(tab) {
   }
   copiedText = lines.join('\n\n');
   content.append(fragment);
+  searchTab();
 }
 
 $('copyBtn').onclick = async () => {
@@ -541,7 +673,7 @@ function historyRow(item, view) {
   }
   open.onclick = async () => {
     if (active) {
-      track({ id, filename: item.filename });
+      track({ id, filename: item.filename, historyScroll: main.scrollTop });
     } else if (item.status === 'completed') {
       open.disabled = true;
       try {
@@ -571,13 +703,14 @@ function historyRow(item, view) {
   return row;
 }
 
-async function historyScreen() {
+async function historyScreen(scroll = 0) {
   const view = show('history');
   $('jobs').textContent = 'Memuat riwayat…';
   try {
     const items = await request('/jobs?limit=20');
     if (!current(view)) return;
     $('jobs').replaceChildren(...items.map(item => historyRow(item, view)));
+    main.scrollTop = scroll;
     if (!items.length) {
       const button = element('button', 'Pilih audio', 'primary');
       button.onclick = () => show('upload');
@@ -597,7 +730,7 @@ function resume() {
   else show('upload');
 }
 $('home').onclick = () => { if (screen === 'history') resume(); else show('upload'); };
-$('recent').onclick = $('refresh').onclick = historyScreen;
+$('recent').onclick = $('refresh').onclick = () => historyScreen();
 for (const button of document.querySelectorAll('.new')) button.onclick = () => show('upload');
 
 function reconnect() {

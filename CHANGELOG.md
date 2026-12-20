@@ -6,6 +6,23 @@ repositori belum memiliki tag rilis. Tanggal mengikuti tanggal penulis di Git.
 
 ## [Belum dirilis]
 
+## [v3.1.0] - 2026-12-20
+
+### Ditambahkan
+
+- CLI, API, dan aplikasi web menerima audio `.mp4` (`audio/mp4`), termasuk
+  rekaman Memo Suara iPhone.
+- Pencarian di tab aktif **Dialog**, **Teks**, atau **SRT** menyorot kecocokan,
+  termasuk nama pembicara lokal di **Dialog**. Tombol panah berpindah antarhasil.
+- Pengaturan menyimpan pilihan tema **Gelap** (bawaan) atau **Terang** di perangkat.
+
+### Diubah
+
+- Tombol **×** menggantikan **+** di layar hasil. Menutup hasil mengembalikan
+  pengguna ke layar unggah atau **Riwayat**, sesuai asalnya.
+- Efek Liquid Glass bergaya iOS 27 terbatas pada bilah atas saat digulir,
+  bilah aksi hasil, navigasi bawah, dan panel dialog. Area baca tetap solid.
+
 ## [v3.0.0] - 2026-12-19
 
 ### Ditambahkan
@@ -15,8 +32,7 @@ repositori belum memiliki tag rilis. Tanggal mengikuti tanggal penulis di Git.
   Tersedia tampilan dialog, teks, dan SRT, penamaan pembicara lokal,
   serta unduhan TXT, SRT, dan JSON. Service worker menyimpan kerangka aplikasi.
   Rilis ini juga menambahkan `CHANGELOG.md`, pemeriksaan aset, dan tangkapan layar.
-  Untuk melihat SHA commit rilis, jalankan
-  `git log -1 --diff-filter=A --format=%H -- web/index.html`.
+  Lihat commit [`c7725f3`](https://github.com/lrnz7/transkrip-id/commit/c7725f39919e6744bd1a09db91399d3ecf3b3b8b).
 - **Panduan desain** ([`6cb5208`](https://github.com/lrnz7/transkrip-id/commit/6cb520826d75726be2f0982d268c6a9405227c9a)).
   Versi awal `DESIGN.md` menetapkan palet gelap, navigasi satu tangan, serta
   aturan tampilan progres, hasil, dan riwayat.
@@ -62,7 +78,8 @@ repositori belum memiliki tag rilis. Tanggal mengikuti tanggal penulis di Git.
   menambahkan dukungan `.aac` dengan tipe media `audio/aac`.
 
 [Belum dirilis]: https://github.com/lrnz7/transkrip-id/commits/main/
-[v3.0.0]: https://github.com/lrnz7/transkrip-id/compare/3334aba...main
+[v3.1.0]: https://github.com/lrnz7/transkrip-id/compare/c7725f3...main
+[v3.0.0]: https://github.com/lrnz7/transkrip-id/compare/3334aba...c7725f3
 [v2.1.0]: https://github.com/lrnz7/transkrip-id/compare/7c80a44...3334aba
 [v2.0.0]: https://github.com/lrnz7/transkrip-id/compare/4a26231...7c80a44
 [v1.0.0]: https://github.com/lrnz7/transkrip-id/tree/4a26231

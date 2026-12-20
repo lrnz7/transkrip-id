@@ -1,4 +1,4 @@
-# transkrip-id v3.0.0 — Transkripsi rekaman bahasa Indonesia
+# transkrip-id v3.1.0 — Transkripsi rekaman bahasa Indonesia
 
 Gunakan Python 3.11 atau lebih baru. Jalankan perintah berikut dari folder
 utama repositori, tempat `transcribe.py` berada. SDK yang digunakan adalah
@@ -27,9 +27,10 @@ python transcribe.py pesan.ogg --language en-US --term "Unitas" --term "nggak"
 python transcribe.py rapat.opus --background -o rapat.txt
 ```
 
-Perintah menerima satu berkas M4A, AAC, OGG, OPUS, MP3, WAV, FLAC, WEBM, AIFF,
-atau MPEG. Ekstensi menentukan jenis audio. Mengganti nama berkas saja
-tidak mengubah formatnya.
+Perintah menerima satu berkas M4A, MP4, AAC, OGG, OPUS, MP3, WAV, FLAC, WEBM, AIFF,
+atau MPEG. CLI, API, dan aplikasi web menerima rekaman audio `.mp4` dari
+Memo Suara iPhone sebagai `audio/mp4`. Ekstensi menentukan jenis audio.
+Mengganti nama berkas saja tidak mengubah formatnya.
 
 Mode `verbatim` memberi Gemini petunjuk bahasa Indonesia (`id-ID`). Tambahkan
 `--language` untuk bahasa lain yang ikut dipakai dan `--term` untuk nama atau
@@ -258,6 +259,13 @@ tidak ikut terbuka.
 3. Ketuk nama pembicara di **Dialog** untuk mengubah label lokal per bagian.
    **Salin** mengikuti tampilan. **Unduh** mengambil TXT, SRT bila tersedia,
    atau JSON asli dari server.
+4. Ketuk kaca pembesar untuk mencari di tab aktif. Di **Dialog**, nama
+   pembicara juga bisa dicari. Gunakan ↑ dan ↓ untuk berpindah antarkecocokan.
+   Ketuk kaca pembesar lagi untuk menutup pencarian atau **×** di pojok kanan
+   atas untuk kembali ke unggahan atau **Riwayat**.
+
+Tema awal **Gelap**. Pilih **Terang** di pengaturan jika diinginkan.
+Pilihan tema tersimpan di perangkat ini.
 
 Alamat, token API lokal, penanda tugas aktif, dan nama pembicara disimpan di
 `localStorage`. Gunakan perangkat tepercaya dan hapus data situs setelah
@@ -278,8 +286,9 @@ dibuka kembali. Unggah, progres, riwayat, dan hasil tetap memerlukan API.
 Naikkan versi cache di `web/sw.js` saat merilis perubahan aset.
 
 Contoh layar 390 × 844 dengan data simulasi tersedia untuk
-[unggah](docs/screenshots/upload.png), [progres](docs/screenshots/progress.png),
-[dialog](docs/screenshots/dialog.png), [SRT](docs/screenshots/srt.png), dan
+[unggah MP4](docs/screenshots/upload-light.png), [progres](docs/screenshots/progress.png),
+[pencarian](docs/screenshots/dialog-search-dark.png), [dialog terang](docs/screenshots/dialog-light.png),
+[SRT](docs/screenshots/srt.png), dan
 [riwayat](docs/screenshots/history.png).
 
 ## Uji luring

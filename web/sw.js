@@ -1,6 +1,6 @@
 // Only cache the static shell. Requests for recordings and jobs bypass this worker.
 const prefix = 'transkrip-id:' + self.registration.scope + ':';
-const version = prefix + 'v3.0.0';
+const version = prefix + 'v3.1.0';
 const assets = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.json',
   'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png']
   .map(path => new URL(path, self.registration.scope).href);
